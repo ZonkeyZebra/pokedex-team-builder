@@ -22,6 +22,7 @@ type Type = { id: number; name: string };
 type Move = { id: number; name: string; type_id: number; damage_class: string; power: number | null };
 type Named = { id: number; name: string };
 type NatureRow = Named & Nature;
+type ComparisonMember = { member: Member; pokemon: Pokemon; types: number[] };
 
 const GENERATIONS = [3, 4, 5, 6, 7, 8, 9];
 const STAT_LABELS: Record<StatKey, string> = {
@@ -43,6 +44,9 @@ export default function TeamBuilderPage() {
   const [pokemon, setPokemon] = useState<Record<number, Pokemon>>({});
   const [types, setTypes] = useState<Type[]>([]);
   const [pokemonTypes, setPokemonTypes] = useState<Record<number, number[]>>({});
+  const [comparisonTeamId, setComparisonTeamId] = useState<number | null>(null);
+  const [comparisonMembers, setComparisonMembers] = useState<ComparisonMember[]>([]);
+  const [comparisonLoading, setComparisonLoading] = useState(false);
   const [chart, setChart] = useState<Map<string, number>>(new Map());
   const [natures, setNatures] = useState<NatureRow[]>([]);
   const [abilities, setAbilities] = useState<Named[]>([]);
@@ -114,7 +118,7 @@ export default function TeamBuilderPage() {
         const loaded = (memberRows ?? []).map((row) => ({ ...(row as Omit<Member, "moves">), moves: [] }));
         const ids = loaded.map((member) => member.pokemon_id);
         if (!ids.length) {
-          if (active) {           setMembers([]); setPokemon({}); setPokemonTypes({}); setMoves({}); }
+          if (active) { setMembers([]); setPokemon({}); setPokemonTypes({}); setMoves({}); }
           return;
         }
         const memberIds = loaded.map((member) => member.id);
@@ -159,6 +163,60 @@ export default function TeamBuilderPage() {
     void loadMembers();
     return () => { active = false; };
   }, [teamId]);
+
+  useEffect(() => {
+    if (comparisonTeamId === teamId) {
+      setComparisonTeamId(null);
+      return;
+    }
+    if (!supabase || comparisonTeamId === null) {
+      setComparisonMembers([]);
+      setComparisonLoading(false);
+      return;
+    }
+    let active = true;
+    async function loadComparison() {
+      setComparisonLoading(true);
+      setComparisonMembers([]);
+      try {
+        const { data: memberRows, error: memberError } = await supabase!
+          .from("team_member").select("*").eq("team_id", comparisonTeamId).order("slot");
+        if (memberError) throw memberError;
+        const loadedMembers = (memberRows ?? []).map((row) => ({
+          ...(row as Omit<Member, "moves">), moves: [],
+        }));
+        const ids = loadedMembers.map((member) => member.pokemon_id);
+        if (!ids.length) {
+          if (active) setComparisonMembers([]);
+          return;
+        }
+        const [pokemonResult, typeResult] = await Promise.all([
+          supabase!.from("pokemon").select("id,dex_number,name,form_name,sprite_url,base_hp,base_atk,base_def,base_spa,base_spd,base_spe").in("id", ids),
+          supabase!.from("pokemon_type").select("pokemon_id,type_id").in("pokemon_id", ids),
+        ]);
+        const failure = [pokemonResult, typeResult].find((result) => result.error);
+        if (failure?.error) throw failure.error;
+        const pokemonById = new Map(((pokemonResult.data ?? []) as Pokemon[]).map((mon) => [mon.id, mon]));
+        const typeRows = (typeResult.data ?? []) as Array<{ pokemon_id: number; type_id: number }>;
+        const loadedComparison = loadedMembers.map((member) => {
+          const mon = pokemonById.get(member.pokemon_id);
+          if (!mon) throw new Error("A Pokémon on the comparison team could not be found.");
+          return {
+            member,
+            pokemon: mon,
+            types: typeRows.filter((row) => row.pokemon_id === mon.id).map((row) => row.type_id),
+          };
+        });
+        if (active) setComparisonMembers(loadedComparison);
+      } catch (loadError) {
+        if (active) setError(loadError instanceof Error ? loadError.message : "Could not load the comparison team.");
+      } finally {
+        if (active) setComparisonLoading(false);
+      }
+    }
+    void loadComparison();
+    return () => { active = false; };
+  }, [comparisonTeamId, teamId]);
 
   const selectedMember = members.find((member) => member.id === activeMember);
   const selectedPokemon = selectedMember ? pokemon[selectedMember.pokemon_id] : null;
@@ -260,6 +318,10 @@ export default function TeamBuilderPage() {
       const remainingTeams = teams.filter((team) => team.id !== selectedTeam.id);
       setTeams(remainingTeams);
       setTeamId(remainingTeams[0]?.id ?? null);
+      if (comparisonTeamId === selectedTeam.id) {
+        setComparisonTeamId(null);
+        setComparisonMembers([]);
+      }
       setRenamingTeam(false);
       setMessage(`Deleted "${selectedTeam.name}".`);
     } catch (deleteError) {
@@ -434,8 +496,10 @@ export default function TeamBuilderPage() {
             .eq("team_member_id", member.id).eq("slot", move.slot + 1);
           if (deleteError) throw deleteError;
         }
-        editMember(member.id, { moves: member.moves.map((id) => id !== null
-          && !learned.has(`${member.pokemon_id}:${id}`) ? null : id) });
+        editMember(member.id, {
+          moves: member.moves.map((id) => id !== null
+            && !learned.has(`${member.pokemon_id}:${id}`) ? null : id)
+        });
       });
       try { await Promise.all(updates); }
       catch (moveError) { setError(moveError instanceof Error ? moveError.message : "Could not remove moves unavailable in this generation."); }
@@ -530,9 +594,11 @@ export default function TeamBuilderPage() {
     const speed = calculateStats(baseStats(mon), member.level,
       Object.fromEntries(STAT_KEYS.map((stat) => [stat, member[`ev_${stat}`]])) as StatValues,
       Object.fromEntries(STAT_KEYS.map((stat) => [stat, member[`iv_${stat}`]])) as StatValues, nature ?? null).spe;
-    return [{ name: member.nickname || formatIdentifier(mon.name), types: pokemonTypes[mon.id] ?? [], speed,
+    return [{
+      name: member.nickname || formatIdentifier(mon.name), types: pokemonTypes[mon.id] ?? [], speed,
       moveTypes: member.moves.map((id) => id ? moves[id]?.type_id : undefined)
-        .filter((id): id is number => id !== undefined) }];
+        .filter((id): id is number => id !== undefined)
+    }];
   }), [members, pokemon, natures, pokemonTypes, moves]);
   const analysis = useMemo(() => analyzeTeam(analysisMembers, types.map((type) => type.id), chart),
     [analysisMembers, types, chart]);
@@ -730,18 +796,26 @@ export default function TeamBuilderPage() {
                 </div>
               </section>}
             </> : panel === "analysis" ? <TeamAnalysis analysis={analysis} types={types} members={members}
-              pokemon={pokemon} pokemonTypes={pokemonTypes} chart={chart} natures={natures} /> : <section className="showdown-panel">
-                <h3>Showdown-style team text</h3>
-                <p className="muted small-copy">Import sets into open slots. Moves unavailable to that Pokémon in the selected generation are skipped.</p>
-                <form onSubmit={importShowdown}>
-                  <textarea aria-label="Showdown team text" onChange={(event) => setShowdownText(event.target.value)}
-                    placeholder={"Pikachu @ Light Ball\nAbility: Static\nLevel: 50\nTimid Nature\nEVs: 4 HP / 252 SpA / 252 Spe\n- Thunderbolt\n- Volt Switch"} value={showdownText} />
-                  <div className="showdown-actions">
-                    <button className="button primary" disabled={saving} type="submit">Import sets</button>
-                    <button className="button secondary" onClick={() => setShowdownText(buildExport())} type="button">Refresh export</button>
-                  </div>
-                </form>
-              </section>}
+              pokemon={pokemon} pokemonTypes={pokemonTypes} chart={chart} natures={natures}
+              team={selectedTeam} teams={teams} comparisonTeamId={comparisonTeamId}
+              comparisonMembers={comparisonMembers} comparisonLoading={comparisonLoading}
+              onComparisonChange={(id) => {
+                setError(null);
+                setComparisonMembers([]);
+                setComparisonLoading(Boolean(id));
+                setComparisonTeamId(id ? Number(id) : null);
+              }} /> : <section className="showdown-panel">
+              <h3>Showdown-style team text</h3>
+              <p className="muted small-copy">Import sets into open slots. Moves unavailable to that Pokémon in the selected generation are skipped.</p>
+              <form onSubmit={importShowdown}>
+                <textarea aria-label="Showdown team text" onChange={(event) => setShowdownText(event.target.value)}
+                  placeholder={"Pikachu @ Light Ball\nAbility: Static\nLevel: 50\nTimid Nature\nEVs: 4 HP / 252 SpA / 252 Spe\n- Thunderbolt\n- Volt Switch"} value={showdownText} />
+                <div className="showdown-actions">
+                  <button className="button primary" disabled={saving} type="submit">Import sets</button>
+                  <button className="button secondary" onClick={() => setShowdownText(buildExport())} type="button">Refresh export</button>
+                </div>
+              </form>
+            </section>}
           </> : <div className="empty-state team-empty"><span className="empty-icon">✳</span>
             <h2>Your next team starts here</h2><p>Create a team to save your first lineup.</p></div>}
         </section>
@@ -773,13 +847,42 @@ function StatRow({ stat, member, pokemon, nature, onChange, onBlur }: {
   </tr>;
 }
 
-function TeamAnalysis({ analysis, types, members, pokemon, pokemonTypes, chart, natures }: {
+function TeamAnalysis({
+  analysis, types, members, pokemon, pokemonTypes, chart, natures, team, teams,
+  comparisonTeamId, comparisonMembers, comparisonLoading, onComparisonChange,
+}: {
   analysis: ReturnType<typeof analyzeTeam>; types: Type[]; members: Member[]; pokemon: Record<number, Pokemon>;
   pokemonTypes: Record<number, number[]>; chart: Map<string, number>; natures: NatureRow[];
+  team: Team; teams: Team[]; comparisonTeamId: number | null;
+  comparisonMembers: ComparisonMember[]; comparisonLoading: boolean;
+  onComparisonChange: (id: string) => void;
 }) {
   const typeName = (id: number) => formatIdentifier(types.find((type) => type.id === id)?.name ?? "Unknown");
   const defenses = analysis.defenses.filter((entry) => entry.weak || entry.resist);
+  const roster = members.flatMap((member) => {
+    const mon = pokemon[member.pokemon_id];
+    return mon ? [{ member, pokemon: mon, types: pokemonTypes[mon.id] ?? [] }] : [];
+  });
+  const comparisonTeam = teams.find((entry) => entry.id === comparisonTeamId);
+  const weaknessHits = analysis.defenses.reduce((total, entry) => total + entry.weak, 0);
   return <section className="analysis-panel">
+    <header className="analysis-hero">
+      {/* <div className="analysis-hero-copy">
+        <p className="eyebrow">Scouting report · Gen {team.generation}</p>
+        <h2>{team.name}</h2>
+        <p>Find matchup gaps, check move coverage, and scout another saved lineup.</p>
+      </div> */}
+      <div className="analysis-sprite-row" aria-label={`${members.length} Pokémon on this team`}>
+        {roster.map(({ member, pokemon: mon }) => <span className="analysis-sprite" key={member.id}>
+          {mon.sprite_url ? <img alt="" loading="lazy" src={mon.sprite_url} /> : <span aria-hidden="true">?</span>}
+        </span>)}
+      </div>
+      <div className="analysis-summary">
+        <div><strong>{members.length}<small> / 6</small></strong><span>team members</span></div>
+        <div><strong>{analysis.threats.length}</strong><span>shared threats</span></div>
+        <div><strong>{weaknessHits}</strong><span>weak matchups</span></div>
+      </div>
+    </header>
     <div className="analysis-grid">
       <article className="analysis-card"><h3>Move coverage</h3><p className="muted small-copy">Types hit super-effectively by your selected moves.</p>
         <div className="type-chip-list">{analysis.coverage.map((id) => <span className="type-chip" key={id}>{typeName(id)}</span>)}
@@ -798,23 +901,82 @@ function TeamAnalysis({ analysis, types, members, pokemon, pokemonTypes, chart, 
         </div>)}
       </article>
     </div>
-    <div className="analysis-card team-resistances"><h3>Defensive matchups by Pokémon</h3>
+    <section className="analysis-card team-resistances">
+      <div className="analysis-section-heading">
+        <div><h3>Defensive matchups by Pokémon</h3>
+          <p className="muted small-copy">Sprites make it easy to scan each teammate’s type weaknesses.</p></div>
+        <span className="analysis-count">{members.length} / 6</span>
+      </div>
       {!members.length && <p className="muted">Add Pokémon to analyze your team.</p>}
-      {members.map((member) => {
-        const mon = pokemon[member.pokemon_id];
-        if (!mon) return null;
-        const weak = types.filter((type) => typeMultiplierForTeam(type.id, pokemonTypes[mon.id] ?? [], chart) > 1);
+      <div className="analysis-member-grid">{roster.map(({ member, pokemon: mon, types: memberTypes }) => {
+        const weak = types.filter((type) => typeMultiplierForTeam(type.id, memberTypes, chart) > 1);
         const speed = calculateStats(baseStats(mon), member.level,
           Object.fromEntries(STAT_KEYS.map((stat) => [stat, member[`ev_${stat}`]])) as StatValues,
           Object.fromEntries(STAT_KEYS.map((stat) => [stat, member[`iv_${stat}`]])) as StatValues,
           natures.find((nature) => nature.id === member.nature_id) ?? null).spe;
-        return <p className="member-matchup" key={member.id}>
-          <strong>{member.nickname || formatIdentifier(mon.name)}</strong> · {speed} Spe
-          <span>{weak.map((type) => type.name).map(formatIdentifier).join(", ") || "No weaknesses"}</span>
-        </p>;
-      })}
-    </div>
+        return <article className="analysis-member" key={member.id}>
+          <div className="analysis-member-title">
+            {mon.sprite_url ? <img alt="" loading="lazy" src={mon.sprite_url} /> : <span className="analysis-sprite-fallback">?</span>}
+            <div><strong>{member.nickname || formatIdentifier(mon.name)}</strong>
+              <span>Lv. {member.level} · {speed} Speed</span></div>
+          </div>
+          <div className="analysis-weakness-list">
+            {weak.length ? weak.map((type) => <span className="analysis-weakness-chip" key={type.id}>
+              {formatIdentifier(type.name)}</span>) : <span className="analysis-no-weakness">No weaknesses</span>}
+          </div>
+        </article>;
+      })}</div>
+    </section>
+    <section className="analysis-card team-comparison">
+      <div className="comparison-heading">
+        <div><p className="eyebrow">Head-to-head</p><h3>Compare saved teams</h3>
+          <p className="muted small-copy">Compare defensive pressure and type weaknesses side by side.</p></div>
+        <label>Compare with
+          <select aria-label="Compare with team" disabled={teams.length < 2}
+            onChange={(event) => onComparisonChange(event.target.value)} value={comparisonTeamId ?? ""}>
+            <option value="">Choose a team</option>
+            {teams.filter((entry) => entry.id !== team.id).map((entry) =>
+              <option key={entry.id} value={entry.id}>{entry.name}</option>)}
+          </select>
+        </label>
+      </div>
+      {teams.length < 2 ? <p className="comparison-empty">Create another team to compare its matchups here.</p>
+        : comparisonLoading ? <p className="comparison-empty" role="status">Loading team matchups…</p>
+          : comparisonTeam ? <div className="comparison-grid">
+            <TeamComparisonColumn teamName={team.name} roster={roster} types={types} chart={chart} />
+            <TeamComparisonColumn
+              teamName={comparisonTeam.name}
+              roster={comparisonMembers} types={types} chart={chart} />
+          </div> : <p className="comparison-empty">Choose one of your saved teams to compare its lineup and type matchups.</p>}
+    </section>
   </section>;
+}
+
+function TeamComparisonColumn({ teamName, roster, types, chart }: {
+  teamName: string; roster: ComparisonMember[]; types: Type[]; chart: Map<string, number>;
+}) {
+  const profile = types.map((type) => ({
+    type,
+    weak: roster.filter((entry) => typeMultiplierForTeam(type.id, entry.types, chart) > 1).length,
+  }));
+  const sharedWeaknesses = profile.filter((entry) => entry.weak > 1).length;
+  const weaknessHits = profile.reduce((total, entry) => total + entry.weak, 0);
+  return <article className="comparison-team">
+    <h4>{teamName}</h4>
+    <div className="comparison-stats">
+      <span><strong>{roster.length}</strong> members</span>
+      <span><strong>{sharedWeaknesses}</strong> shared weaknesses</span>
+      <span><strong>{weaknessHits}</strong> weakness hits</span>
+    </div>
+    <div className="comparison-roster">{roster.map(({ member, pokemon: mon, types: memberTypes }) => {
+      const weaknesses = types.filter((type) => typeMultiplierForTeam(type.id, memberTypes, chart) > 1);
+      return <div className="comparison-member" key={member.id}>
+        {mon.sprite_url ? <img alt="" loading="lazy" src={mon.sprite_url} /> : <span className="analysis-sprite-fallback">?</span>}
+        <div><strong>{member.nickname || formatIdentifier(mon.name)}</strong>
+          <span>{weaknesses.length ? weaknesses.map((type) => formatIdentifier(type.name)).join(" · ") : "No weaknesses"}</span></div>
+      </div>;
+    })}</div>
+  </article>;
 }
 
 function typeMultiplierForTeam(attack: number, defenses: number[], chart: Map<string, number>) {
