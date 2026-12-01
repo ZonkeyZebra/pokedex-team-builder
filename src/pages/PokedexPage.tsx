@@ -99,9 +99,7 @@ export default function PokedexPage() {
     <main className="page">
       <section className="page-heading">
         <div>
-          <p className="eyebrow">Field guide</p>
           <h1>Pokédex</h1>
-          <p className="muted">Search by name or dex number, or filter by generation.</p>
         </div>
         <span className="count-pill">{total.toLocaleString()} Pokémon</span>
       </section>

@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Lilita+One&family=Space+Grotesk:wght@400;500;600;700&display=swap");
 
 /* ---------- Design tokens: change the look of the whole site here ---------- */
 :root {
@@ -180,9 +180,16 @@ h3 {
 
 h1 {
   margin-bottom: 10px;
+  color: #ffcb05;
   font-size: clamp(32px, 4vw, 44px);
-  letter-spacing: -.045em;
+  font-family: "Lilita One", "Space Grotesk", sans-serif;
+  font-weight: 400;
+  letter-spacing: 0;
   line-height: 1.1;
+  -webkit-text-stroke: 1px #2a75bb;
+  text-shadow: 2px 2px 0 #2a75bb, 4px 4px 0 #173a68;
+  text-align: center;
+  text-transform: uppercase;
 }
 
 h2 {
@@ -785,7 +792,7 @@ input::placeholder {
   object-fit: contain;
 }
 
-.pokemon-result > span:first-of-type {
+.pokemon-result>span:first-of-type {
   display: grid;
   gap: 2px;
 }
@@ -1154,8 +1161,11 @@ input::placeholder {
 .detail-identity h1 {
   margin: 0 0 15px;
   font-size: clamp(42px, 6vw, 68px);
+  font-family: "Space Grotesk", sans-serif;
   font-weight: 700;
   letter-spacing: -.055em;
+  text-align: left;
+  text-transform: none;
 }
 
 .detail-form {
@@ -2787,7 +2797,7 @@ a.pd-evo-card:hover {
   gap: 4px;
 }
 
-.ev-budget > div {
+.ev-budget>div {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
@@ -2812,7 +2822,7 @@ a.pd-evo-card:hover {
   accent-color: var(--accent);
 }
 
-.ev-budget > span {
+.ev-budget>span {
   color: var(--muted);
   font-size: 9px;
   text-align: right;
@@ -2928,7 +2938,7 @@ a.pd-evo-card:hover {
   font-size: clamp(20px, 3vw, 29px);
 }
 
-.analysis-hero-copy > p:last-child {
+.analysis-hero-copy>p:last-child {
   margin: 7px 0 0;
   color: var(--muted);
   font-size: 11px;
@@ -2962,7 +2972,7 @@ a.pd-evo-card:hover {
   gap: 15px;
 }
 
-.analysis-summary > div {
+.analysis-summary>div {
   display: grid;
   gap: 3px;
   min-width: 62px;
@@ -3120,8 +3130,8 @@ a.pd-evo-card:hover {
   object-fit: contain;
 }
 
-.analysis-member-title > div,
-.comparison-member > div {
+.analysis-member-title>div,
+.comparison-member>div {
   display: grid;
   gap: 3px;
   min-width: 0;
@@ -3136,8 +3146,8 @@ a.pd-evo-card:hover {
   white-space: nowrap;
 }
 
-.analysis-member-title > div > span,
-.comparison-member > div > span {
+.analysis-member-title>div>span,
+.comparison-member>div>span {
   color: var(--muted);
   font-size: 9px;
   line-height: 1.5;
@@ -3331,7 +3341,7 @@ a.pd-evo-card:hover {
   margin: 18px 0;
 }
 
-.tool-card > h3 {
+.tool-card>h3 {
   font-size: 14px;
 }
 
@@ -3464,7 +3474,7 @@ a.pd-evo-card:hover {
     gap: 10px;
   }
 
-  .ev-budget > span {
+  .ev-budget>span {
     text-align: left;
   }
 }

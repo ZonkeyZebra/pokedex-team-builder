@@ -690,11 +690,11 @@ export default function PokemonDetailPage() {
 
                   <section className="pd-section detail-columns">
                     <div>
-                      <h2>Weak to and resists</h2>
+                      <h2>Defensive Damage</h2>
                       <MatchupList matchups={detail.matchups} />
                     </div>
                     <div>
-                      <h2>Hits well against</h2>
+                      <h2>Offensive Damage</h2>
                       <MatchupList matchups={detail.offensiveMatchups} />
                     </div>
                   </section>

@@ -70,8 +70,11 @@ export default function ToolsPage() {
       type="number" value={value} /></label>;
 
   return <main className="page">
-    <section className="page-heading"><div><p className="eyebrow">Battle references</p>
-      <h1>Type chart & damage</h1><p className="muted">Explore modern type matchups and estimate damage ranges.</p></div></section>
+    <section className="page-heading">
+      <div>
+        <h1>Type chart & damage</h1>
+      </div>
+    </section>
     {error && <p className="notice error" role="alert">{error}</p>}
     <div className="tools-layout">
       <section className="tool-card type-chart-tool">

@@ -606,8 +606,9 @@ export default function TeamBuilderPage() {
   return (
     <main className="page">
       <section className="page-heading">
-        <div><p className="eyebrow">Your roster</p><h1>Team builder</h1>
-          <p className="muted">Build legal sets, compare matchups, and check final stats as you edit.</p></div>
+        <div>
+          <h1>Team builder</h1>
+        </div>
         <span className="count-pill">{members.length} / 6 slots</span>
       </section>
       {error && <p className="notice error" role="alert">{error}</p>}
@@ -867,11 +868,6 @@ function TeamAnalysis({
   const weaknessHits = analysis.defenses.reduce((total, entry) => total + entry.weak, 0);
   return <section className="analysis-panel">
     <header className="analysis-hero">
-      {/* <div className="analysis-hero-copy">
-        <p className="eyebrow">Scouting report · Gen {team.generation}</p>
-        <h2>{team.name}</h2>
-        <p>Find matchup gaps, check move coverage, and scout another saved lineup.</p>
-      </div> */}
       <div className="analysis-sprite-row" aria-label={`${members.length} Pokémon on this team`}>
         {roster.map(({ member, pokemon: mon }) => <span className="analysis-sprite" key={member.id}>
           {mon.sprite_url ? <img alt="" loading="lazy" src={mon.sprite_url} /> : <span aria-hidden="true">?</span>}
