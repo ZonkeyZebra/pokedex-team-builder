@@ -3697,23 +3697,30 @@ a.pd-evo-card:hover {
   }
 
   .analysis-hero {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 12px;
     padding: 16px;
   }
 
   .analysis-summary {
     justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px 12px;
+  }
+
+  .analysis-summary>div {
+    min-width: 0;
+    flex: 1 1 55px;
   }
 
   .analysis-grid,
   .analysis-member-grid,
   .comparison-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .team-stat-profiles.compared {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .comparison-heading {
