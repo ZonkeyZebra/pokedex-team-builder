@@ -80,11 +80,7 @@ export default function SignInPage({ authError }: { authError: string | null }) 
           <span>Pokédex<span className="brand-light"> / Builder</span></span>
         </Link>
         <div>
-          <p className="eyebrow">Your next great team starts here</p>
-          <h1>Explore every Pokémon.<br />Build your team.</h1>
-          <p className="story-copy">
-            Search the Pokédex and put together a roster that feels like yours.
-          </p>
+          <h1>Hello, Pokémon Trainer!</h1>
         </div>
         <div className="orbit" aria-hidden="true"><span /><i /></div>
       </section>

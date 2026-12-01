@@ -1,1 +1,1 @@
-Worked with Kate and asked how her project was going and listened to others present on their projects on 11/23/2026 for 1 hour.
+Worked with Kate and asked how her project was going and listened to others present on their projects on 11/23/2026 for 1 hour. Listened to more project descriptions and talked with Kate about project progression on 11/30/2026 for 1 hour.
