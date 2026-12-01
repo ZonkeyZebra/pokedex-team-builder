@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
 import { Link, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { useAuth } from "./lib/auth";
 import { isSupabaseConfigured } from "./lib/supabase";
@@ -20,6 +20,10 @@ function AppLayout({ children }: { children: ReactNode }) {
   const { signOut, session } = useAuth();
   const location = useLocation();
   const [signOutError, setSignOutError] = useState<string | null>(null);
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [location.pathname]);
 
   async function handleSignOut() {
     setSignOutError(null);

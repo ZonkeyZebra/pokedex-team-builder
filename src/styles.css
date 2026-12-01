@@ -1914,6 +1914,20 @@ input::placeholder {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  .team-list-item {
+    min-width: 0;
+    gap: 8px;
+  }
+
+  .team-list-item span:first-child {
+    overflow-wrap: anywhere;
+  }
+
+  .roster-panel {
+    min-width: 0;
+    padding: 14px;
+  }
+
   .roster-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -3635,6 +3649,24 @@ a.pd-evo-card:hover {
 }
 
 @media (max-width: 620px) {
+  .team-tabs {
+    flex-wrap: wrap;
+  }
+
+  .team-tabs button {
+    flex: 1 1 auto;
+    white-space: nowrap;
+  }
+
+  .search-row input {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .editor-actions {
+    flex-wrap: wrap;
+  }
+
   .editor-fields {
     grid-template-columns: 1fr 1fr;
   }
