@@ -5,6 +5,7 @@ import {
   analyzeTeam, calculateStats, exportShowdownTeam, parseShowdownTeams, STAT_KEYS,
   type BaseStats, type Nature, type ShowdownSet, type StatKey, type StatValues,
 } from "../lib/teamBuilder";
+import TypeHeatmap from "../components/TypeHeatmap";
 
 type Team = { id: number; name: string; generation: number };
 type Member = {
@@ -880,18 +881,22 @@ function TeamAnalysis({
       </div>
     </header>
     <div className="analysis-grid">
-      <article className="analysis-card"><h3>Move coverage</h3><p className="muted small-copy">Types hit super-effectively by your selected moves.</p>
+      <article className="analysis-card">
+        <h3>Move Coverage</h3>
         <div className="type-chip-list">{analysis.coverage.map((id) => <span className="type-chip" key={id}>{typeName(id)}</span>)}
           {!analysis.coverage.length && <span className="muted">Add moves to see coverage.</span>}</div></article>
-      <article className="analysis-card"><h3>Shared weaknesses & resistances</h3>
+      <article className="analysis-card">
+        <h3>Shared Weaknesses & Resistances</h3>
         {defenses.map((entry) => <div className="defense-row" key={entry.typeId}>
           <strong>{typeName(entry.typeId)}</strong><span>{entry.weak} weak</span><span>{entry.resist} resist</span>
         </div>)}
       </article>
-      <article className="analysis-card"><h3>Team loses to</h3><p className="muted small-copy">Attacking types that hit multiple team members super-effectively.</p>
+      <article className="analysis-card">
+        <h3>Team Loses To</h3>
         {analysis.threats.length ? analysis.threats.map((entry) => <div className="defense-row" key={entry.typeId}>
           <strong>{typeName(entry.typeId)}</strong><span>{entry.weak} members weak</span></div>) : <p className="muted">No shared type threats identified.</p>}</article>
-      <article className="analysis-card"><h3>Speed comparison</h3>
+      <article className="analysis-card">
+        <h3>Speed Comparison</h3>
         {analysis.speeds.map((entry) => <div className="speed-row" key={entry.name}>
           <span>{entry.name}</span><div className="speed-track"><i style={{ width: `${Math.min(100, entry.speed / 3)}%` }} /></div><strong>{entry.speed}</strong>
         </div>)}
@@ -899,8 +904,9 @@ function TeamAnalysis({
     </div>
     <section className="analysis-card team-resistances">
       <div className="analysis-section-heading">
-        <div><h3>Defensive matchups by Pokémon</h3>
-          <p className="muted small-copy">Sprites make it easy to scan each teammate’s type weaknesses.</p></div>
+        <div>
+          <h3>Defensive Matchups By Pokémon</h3>
+        </div>
         <span className="analysis-count">{members.length} / 6</span>
       </div>
       {!members.length && <p className="muted">Add Pokémon to analyze your team.</p>}
@@ -923,10 +929,21 @@ function TeamAnalysis({
         </article>;
       })}</div>
     </section>
+    <TypeHeatmap
+      chart={chart}
+      types={types}
+      rows={roster.map(({ member, pokemon: mon, types: memberTypes }) => ({
+        id: member.id,
+        label: member.nickname || formatIdentifier(mon.name),
+        sprite: mon.sprite_url,
+        types: memberTypes,
+      }))}
+    />
     <section className="analysis-card team-comparison">
       <div className="comparison-heading">
-        <div><p className="eyebrow">Head-to-head</p><h3>Compare saved teams</h3>
-          <p className="muted small-copy">Compare defensive pressure and type weaknesses side by side.</p></div>
+        <div>
+          <h3>Compare Teams</h3>
+        </div>
         <label>Compare with
           <select aria-label="Compare with team" disabled={teams.length < 2}
             onChange={(event) => onComparisonChange(event.target.value)} value={comparisonTeamId ?? ""}>

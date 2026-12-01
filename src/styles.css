@@ -3478,3 +3478,167 @@ a.pd-evo-card:hover {
     text-align: left;
   }
 }
+
+/* ---------- Analysis: type matchup heatmap ---------- */
+.heatmap-card {
+  margin-top: 14px;
+}
+
+.heatmap-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 14px 0 10px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.heatmap-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.heat-swatch {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 20px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.heatmap-scroll {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--panel);
+}
+
+.heatmap {
+  width: 100%;
+  min-width: 800px;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 11px;
+  text-align: center;
+}
+
+.heatmap th,
+.heatmap td {
+  padding: 0;
+}
+
+.heatmap thead th {
+  padding: 10px 2px 8px;
+  background: var(--panel-2);
+}
+
+.heatmap .heat-name {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  width: 150px;
+  min-width: 150px;
+  padding: 4px 12px;
+  border-right: 1px solid var(--line);
+  background: var(--panel-2);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.heatmap tbody .heat-name>span:not(.heat-no-sprite) {
+  display: inline-block;
+  max-width: 88px;
+  overflow: hidden;
+  vertical-align: middle;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.heatmap .heat-name img,
+.heat-no-sprite {
+  width: 32px;
+  height: 32px;
+  margin-right: 6px;
+  vertical-align: middle;
+  object-fit: contain;
+}
+
+.heat-no-sprite {
+  display: inline-grid;
+  place-items: center;
+  color: var(--muted);
+}
+
+.heat-type {
+  display: inline-block;
+  min-width: 30px;
+  padding: 4px 0;
+  border-radius: 4px;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.heat-cell {
+  height: 40px;
+  border: 2px solid var(--panel);
+  border-radius: 6px;
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.heat-neutral {
+  background: transparent;
+  color: var(--muted);
+}
+
+.heat-weak {
+  background: rgba(255, 170, 160, .20);
+  color: var(--error-ink);
+}
+
+.heat-weak-strong {
+  background: rgba(255, 140, 128, .45);
+  color: #fff;
+}
+
+.heat-resist {
+  background: rgba(143, 211, 163, .16);
+  color: var(--success-ink);
+}
+
+.heat-resist-strong {
+  background: rgba(143, 211, 163, .32);
+  color: var(--success-ink);
+}
+
+.heat-immune {
+  background: var(--bg);
+  color: var(--ink-soft);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+
+.heatmap tfoot th,
+.heatmap tfoot td {
+  padding-top: 7px;
+  padding-bottom: 7px;
+  background: var(--panel-2);
+  color: var(--muted);
+}
+
+.heatmap tfoot tr:first-child>* {
+  border-top: 1px solid var(--line-strong);
+}
+
+.heat-total.hot {
+  color: var(--error-ink);
+  font-weight: 700;
+  box-shadow: inset 0 -2px 0 var(--error-ink);
+}
