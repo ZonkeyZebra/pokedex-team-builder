@@ -9,7 +9,7 @@ type Effect = { attacking_type_id: number; defending_type_id: number; multiplier
 export default function ToolsPage() {
   const [types, setTypes] = useState<Type[]>([]);
   const [chartRows, setChartRows] = useState<Effect[]>([]);
-  const [selectedType, setSelectedType] = useState<number | null>(null);
+  const [selectedTypeIds, setSelectedTypeIds] = useState<number[]>([]);
   const [mode, setMode] = useState<"attacking" | "defending">("attacking");
   const [level, setLevel] = useState(50);
   const [power, setPower] = useState(80);
@@ -37,7 +37,7 @@ export default function ToolsPage() {
       }
       const loaded = (typeResult.data ?? []) as Type[];
       setTypes(loaded); setChartRows((chartResult.data ?? []) as Effect[]);
-      setSelectedType(loaded[0]?.id ?? null);
+      setSelectedTypeIds(loaded[0] ? [loaded[0].id] : []);
       setAttackType(loaded.find((type) => type.name === "fire")?.id ?? loaded[0]?.id ?? null);
       setDefenseType(loaded.find((type) => type.name === "grass")?.id ?? loaded[0]?.id ?? null);
     }
@@ -47,10 +47,18 @@ export default function ToolsPage() {
 
   const chart = useMemo(() => new Map(chartRows.map((row) =>
     [`${row.attacking_type_id}:${row.defending_type_id}`, Number(row.multiplier)])), [chartRows]);
-  const selected = types.find((type) => type.id === selectedType);
+  const selectedTypeId = selectedTypeIds[0] ?? null;
+  const activeSelectedTypeIds = mode === "attacking" ? selectedTypeIds.slice(0, 1) : selectedTypeIds;
+  const selectedTypeNames = activeSelectedTypeIds
+    .map((id) => types.find((type) => type.id === id)?.name)
+    .filter((name): name is string => name !== undefined)
+    .map(formatIdentifier)
+    .join(" / ");
   const matchups = types.map((type) => {
-    const key = mode === "attacking" ? `${selectedType}:${type.id}` : `${type.id}:${selectedType}`;
-    return { type, multiplier: chart.get(key) ?? 1 };
+    if (mode === "attacking") {
+      return { type, multiplier: selectedTypeId === null ? 1 : chart.get(`${selectedTypeId}:${type.id}`) ?? 1 };
+    }
+    return { type, multiplier: typeMultiplier(type.id, selectedTypeIds, chart) };
   });
   const defenseIds = [defenseType, secondDefenseType].filter((id): id is number => id !== null);
   const effectiveness = attackType === null ? 1 : typeMultiplier(attackType, defenseIds, chart);
@@ -65,6 +73,16 @@ export default function ToolsPage() {
       {allowNone && <option value="">None</option>}
       {types.map((type) => <option key={type.id} value={type.id}>{formatIdentifier(type.name)}</option>)}
     </select></label>;
+  const selectMatchupType = (typeId: number) => {
+    if (mode === "attacking") {
+      setSelectedTypeIds([typeId]);
+      return;
+    }
+    setSelectedTypeIds((current) => {
+      if (current.includes(typeId)) return current.length > 1 ? current.filter((id) => id !== typeId) : current;
+      return current.length < 2 ? [...current, typeId] : current;
+    });
+  };
   const numberInput = (label: string, value: number, set: (value: number) => void, min: number, max: number) =>
     <label>{label}<input max={max} min={min} onChange={(event) => set(Math.min(max, Math.max(min, Number(event.target.value) || min)))}
       type="number" value={value} /></label>;
@@ -82,14 +100,17 @@ export default function ToolsPage() {
           <label>Chart mode<select value={mode} onChange={(event) => setMode(event.target.value as "attacking" | "defending")}>
             <option value="attacking">Attacking type</option><option value="defending">Defending type</option>
           </select></label></div>
-        <p className="muted small-copy">{mode === "attacking" ? "Select an attacking type to see its effectiveness against every type." : "Select a defending type to see what each attack does to it."}</p>
-        <div className="chart-type-buttons">{types.map((type) => <button aria-pressed={selectedType === type.id}
-          className={`type-chip${selectedType === type.id ? " selected" : ""}`} key={type.id}
-          onClick={() => setSelectedType(type.id)}>{formatIdentifier(type.name)}</button>)}</div>
-        <h3>{selected ? `${formatIdentifier(selected.name)} ${mode === "attacking" ? "attacking" : "defending"} matchups` : "Matchups"}</h3>
+        <p className="muted small-copy">{mode === "attacking" ? "Select an attacking type to see its effectiveness against every type." : "Select up to two defending types to see combined effectiveness against a dual-type Pokémon."}</p>
+        <div className="chart-type-buttons">{types.map((type) => {
+          const selected = mode === "attacking" ? selectedTypeId === type.id : selectedTypeIds.includes(type.id);
+          return <button aria-pressed={selected} className={`type-chip type-${type.name}${selected ? " selected" : ""}`}
+            disabled={mode === "defending" && selectedTypeIds.length === 2 && !selected} key={type.id}
+            onClick={() => selectMatchupType(type.id)}>{formatIdentifier(type.name)}</button>;
+        })}</div>
+        <h3>{selectedTypeNames ? `${selectedTypeNames} ${mode === "attacking" ? "attacking" : "defending"} matchups` : "Matchups"}</h3>
         <div className="matchup-grid">{matchups.map(({ type, multiplier }) =>
           <div className={`matchup-cell${multiplier > 1 ? " super" : multiplier < 1 ? " resisted" : ""}`} key={type.id}>
-            <span>{formatIdentifier(type.name)}</span><strong>{multiplier}×</strong>
+            <span className={`type-badge compact type-${type.name}`}>{formatIdentifier(type.name)}</span><strong>{multiplier}×</strong>
           </div>)}</div>
       </section>
       <section className="tool-card damage-tool">

@@ -3109,11 +3109,22 @@ a.pd-evo-card:hover {
 
 .chart-type-buttons .type-chip {
   cursor: pointer;
+  color: var(--ink-soft);
+}
+
+.chart-type-buttons .type-chip:not(.selected) {
+  background: var(--panel-2);
 }
 
 .type-chip.selected {
   border-color: var(--accent);
   color: var(--accent);
+}
+
+.chart-type-buttons .type-chip.selected {
+  border-color: white;
+  background: var(--type-color);
+  color: white;
 }
 
 .defense-row,
