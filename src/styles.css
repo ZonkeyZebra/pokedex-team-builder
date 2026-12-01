@@ -1820,11 +1820,16 @@ input::placeholder {
   }
 
   .topnav a {
-    flex: 1;
-    padding: 18px 8px;
+    display: flex;
+    min-width: 0;
+    flex: 1 1 0;
+    align-items: center;
+    justify-content: center;
+    padding: 18px 4px;
     text-align: center;
     font-size: 13px;
     font-weight: 600;
+    white-space: nowrap;
   }
 
   .account {
@@ -3649,6 +3654,26 @@ a.pd-evo-card:hover {
 }
 
 @media (max-width: 620px) {
+  .heatmap {
+    min-width: 660px;
+  }
+
+  .heatmap .heat-name {
+    width: 120px;
+    min-width: 120px;
+    padding-right: 8px;
+    padding-left: 8px;
+  }
+
+  .heatmap th:not(.heat-name),
+  .heatmap td {
+    min-width: 30px;
+  }
+
+  .heatmap tbody .heat-name>span:not(.heat-no-sprite) {
+    max-width: 60px;
+  }
+
   .team-tabs {
     flex-wrap: wrap;
   }
@@ -3741,6 +3766,7 @@ a.pd-evo-card:hover {
 
 /* ---------- Analysis: type matchup heatmap ---------- */
 .heatmap-card {
+  min-width: 0;
   margin-top: 14px;
 }
 
@@ -3771,7 +3797,11 @@ a.pd-evo-card:hover {
 }
 
 .heatmap-scroll {
+  width: 100%;
+  min-width: 0;
   overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
   border: 1px solid var(--line);
   border-radius: 7px;
   background: var(--panel);
