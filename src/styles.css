@@ -348,46 +348,88 @@ input::placeholder {
 }
 
 .destination-card {
-  min-height: 280px;
-  padding: 30px;
+  min-height: 300px;
+  padding: 32px;
   position: relative;
   overflow: hidden;
+  isolation: isolate;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--panel);
-  transition: transform .18s ease, border-color .18s ease;
+  transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
 }
 
 .destination-card:hover {
   transform: translateY(-3px);
-  border-color: var(--accent-strong);
+  border-color: var(--destination-accent);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, .2);
+}
+
+.pokedex-card {
+  --destination-accent: #8ebdf0;
+  background:
+    radial-gradient(ellipse at 84% 46%, rgba(82, 145, 207, .2), transparent 37%),
+    var(--panel);
 }
 
 .builder-card {
-  background: #1c1a1f;
+  --destination-accent: #f3a347;
+  background:
+    radial-gradient(circle at 84% 50%, rgba(243, 163, 71, .16), transparent 36%),
+    linear-gradient(140deg, #1c1a1f, #241d18);
 }
 
 .destination-icon {
-  width: 42px;
-  height: 42px;
+  width: 176px;
+  height: 176px;
+  position: absolute;
+  top: 50%;
+  right: 28px;
   display: grid;
   place-items: center;
-  margin-bottom: 28px;
+  padding: 18px;
+  border: 1px solid rgba(255, 255, 255, .12);
+  transform: translateY(-50%);
+  transition: transform .25s ease;
+}
+
+.destination-card:hover .destination-icon {
+  transform: translateY(-50%) scale(1.04) rotate(-3deg);
+}
+
+.pokedex-card .destination-icon {
+  border-radius: 30px 30px 56px 30px;
+  background: linear-gradient(145deg, rgba(142, 189, 240, .17), rgba(142, 189, 240, .04));
+  box-shadow: 0 14px 40px rgba(0, 0, 0, .18);
+}
+
+.builder-card .destination-icon {
   border-radius: 50%;
-  background: var(--panel-2);
-  color: var(--accent);
-  font-size: 27px;
+  background: radial-gradient(circle, rgba(243, 163, 71, .17), rgba(243, 163, 71, .03) 70%);
+  box-shadow: 0 0 0 12px rgba(243, 163, 71, .035);
+}
+
+.destination-icon-image {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 
 .destination-copy {
-  max-width: 340px;
+  width: min(58%, 360px);
   position: relative;
   z-index: 1;
 }
 
+.destination-copy .eyebrow {
+  margin: 0 0 10px;
+  color: var(--destination-accent);
+}
+
 .destination-copy h2 {
   margin: 0 0 10px;
-  font-size: 27px;
+  font-size: clamp(24px, 3vw, 32px);
+  letter-spacing: -.035em;
 }
 
 .destination-copy p:not(.eyebrow) {
@@ -399,22 +441,20 @@ input::placeholder {
 
 .card-link {
   display: inline-flex;
-  gap: 12px;
-  margin-top: 14px;
-  color: var(--accent);
+  align-items: center;
+  gap: 9px;
+  margin-top: 18px;
+  color: var(--destination-accent);
   font-size: 12px;
   font-weight: 700;
 }
 
-.card-watermark {
-  position: absolute;
-  right: 12px;
-  bottom: -44px;
-  color: rgba(255, 255, 255, .04);
-  font-family: "Space Grotesk", sans-serif;
-  font-size: 190px;
-  font-weight: 700;
-  letter-spacing: -.1em;
+.card-link span {
+  transition: transform .18s ease;
+}
+
+.destination-card:hover .card-link span {
+  transform: translateX(4px);
 }
 
 .home-caption {
@@ -1851,8 +1891,23 @@ input::placeholder {
   }
 
   .destination-card {
-    min-height: 250px;
-    padding: 24px;
+    min-height: 270px;
+    padding: 24px 20px;
+  }
+
+  .destination-copy {
+    width: 50%;
+  }
+
+  .destination-icon {
+    width: 128px;
+    height: 128px;
+    right: 14px;
+    padding: 12px;
+  }
+
+  .destination-copy h2 {
+    font-size: 24px;
   }
 
   .page-heading {

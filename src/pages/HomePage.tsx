@@ -8,20 +8,20 @@ export default function HomePage() {
       </section>
       <section className="destination-grid" aria-label="Choose a destination">
         <Link className="destination-card pokedex-card" to="/pokedex">
-          <div className="destination-icon">◎</div>
+          <div className="destination-icon">
+            <img className="destination-icon-image" src="/imgs/pokedex_icon.png" alt="" />
+          </div>
           <div className="destination-copy">
             <h2>Pokédex</h2>
-            <span className="card-link"><span aria-hidden="true">→</span></span>
           </div>
-          <div className="card-watermark" aria-hidden="true">◎</div>
         </Link>
         <Link className="destination-card builder-card" to="/team-builder">
-          <div className="destination-icon">✳</div>
+          <div className="destination-icon">
+            <img className="destination-icon-image" src="/imgs/Poké Ball Trio Icon.png" alt="" />
+          </div>
           <div className="destination-copy">
             <h2>Team builder</h2>
-            <span className="card-link"><span aria-hidden="true">→</span></span>
           </div>
-          <div className="card-watermark" aria-hidden="true">✳</div>
         </Link>
       </section>
     </main>

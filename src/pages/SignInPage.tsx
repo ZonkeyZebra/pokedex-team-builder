@@ -76,8 +76,7 @@ export default function SignInPage({ authError }: { authError: string | null }) 
     <main className="signin-layout">
       <section className="signin-story">
         <Link className="brand brand-on-dark" to="/" aria-label="Pokédex">
-          <span className="brand-mark">P</span>
-          <span>Pokédex<span className="brand-light"> / Builder</span></span>
+          <img className="brand-mark" src="/imgs/Classic Poké Ball Icon.png" alt="Poké Ball" />
         </Link>
         <div>
           <h1>Hello, Pokémon Trainer!</h1>
@@ -86,13 +85,6 @@ export default function SignInPage({ authError }: { authError: string | null }) 
       </section>
       <section className="signin-panel">
         <div className="signin-form-wrap">
-          <p className="eyebrow">{isSignUp ? "Join the adventure" : "Welcome back"}</p>
-          <h2>{isSignUp ? "Create your account" : "Sign in to continue"}</h2>
-          <p className="muted">
-            {isSignUp
-              ? "Use your email and a password to save your teams."
-              : "Sign in with the email and password for your account."}
-          </p>
           <div className="auth-mode-switch" aria-label="Account options">
             <button
               aria-pressed={!isSignUp}
