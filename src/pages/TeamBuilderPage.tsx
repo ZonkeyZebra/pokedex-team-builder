@@ -798,7 +798,7 @@ export default function TeamBuilderPage() {
                 </div>
               </section>}
             </> : panel === "analysis" ? <TeamAnalysis analysis={analysis} types={types} members={members}
-              pokemon={pokemon} pokemonTypes={pokemonTypes} chart={chart} natures={natures}
+              pokemon={pokemon} pokemonTypes={pokemonTypes} chart={chart}
               team={selectedTeam} teams={teams} comparisonTeamId={comparisonTeamId}
               comparisonMembers={comparisonMembers} comparisonLoading={comparisonLoading}
               onComparisonChange={(id) => {
@@ -850,17 +850,17 @@ function StatRow({ stat, member, pokemon, nature, onChange, onBlur }: {
 }
 
 function TeamAnalysis({
-  analysis, types, members, pokemon, pokemonTypes, chart, natures, team, teams,
+  analysis, types, members, pokemon, pokemonTypes, chart, team, teams,
   comparisonTeamId, comparisonMembers, comparisonLoading, onComparisonChange,
 }: {
   analysis: ReturnType<typeof analyzeTeam>; types: Type[]; members: Member[]; pokemon: Record<number, Pokemon>;
-  pokemonTypes: Record<number, number[]>; chart: Map<string, number>; natures: NatureRow[];
+  pokemonTypes: Record<number, number[]>; chart: Map<string, number>;
   team: Team; teams: Team[]; comparisonTeamId: number | null;
   comparisonMembers: ComparisonMember[]; comparisonLoading: boolean;
   onComparisonChange: (id: string) => void;
 }) {
   const typeName = (id: number) => formatIdentifier(types.find((type) => type.id === id)?.name ?? "Unknown");
-  const defenses = analysis.defenses.filter((entry) => entry.weak || entry.resist);
+  const resistances = analysis.defenses.filter((entry) => entry.resist > 0);
   const roster = members.flatMap((member) => {
     const mon = pokemon[member.pokemon_id];
     return mon ? [{ member, pokemon: mon, types: pokemonTypes[mon.id] ?? [] }] : [];
@@ -882,53 +882,40 @@ function TeamAnalysis({
     </header>
     <div className="analysis-grid">
       <article className="analysis-card">
-        <h3>Move Coverage</h3>
-        <div className="type-chip-list">{analysis.coverage.map((id) => <span className="type-chip" key={id}>{typeName(id)}</span>)}
-          {!analysis.coverage.length && <span className="muted">Add moves to see coverage.</span>}</div></article>
-      <article className="analysis-card">
-        <h3>Shared Weaknesses & Resistances</h3>
-        {defenses.map((entry) => <div className="defense-row" key={entry.typeId}>
-          <strong>{typeName(entry.typeId)}</strong><span>{entry.weak} weak</span><span>{entry.resist} resist</span>
-        </div>)}
+        <div className="coverage-card-heading">
+          <div>
+            <h3>Move Coverage</h3>
+          </div>
+          <span className="coverage-count">{analysis.coverage.length}/{types.length}</span>
+        </div>
+        <div aria-label="Move coverage by type" className="type-chip-list coverage-type-list" role="list">
+          {types.map((type) => {
+            const covered = analysis.coverage.includes(type.id);
+            return <span aria-label={`${typeName(type.id)}${covered ? ", covered" : ", not covered"}`}
+              className={`type-chip coverage-chip${covered ? ` covered type-${type.name}` : ""}`} key={type.id} role="listitem">
+              {covered && <span aria-hidden="true">✓</span>}{typeName(type.id)}
+            </span>;
+          })}
+        </div>
+        {!analysis.coverage.length && <p className="muted small-copy coverage-empty">Add moves to see which types your team can hit super-effectively.</p>}
       </article>
-      <article className="analysis-card">
-        <h3>Team Loses To</h3>
-        {analysis.threats.length ? analysis.threats.map((entry) => <div className="defense-row" key={entry.typeId}>
-          <strong>{typeName(entry.typeId)}</strong><span>{entry.weak} members weak</span></div>) : <p className="muted">No shared type threats identified.</p>}</article>
       <article className="analysis-card">
         <h3>Speed Comparison</h3>
         {analysis.speeds.map((entry) => <div className="speed-row" key={entry.name}>
           <span>{entry.name}</span><div className="speed-track"><i style={{ width: `${Math.min(100, entry.speed / 3)}%` }} /></div><strong>{entry.speed}</strong>
         </div>)}
       </article>
+      <article className="analysis-card">
+        <h3>Team Weaknesses</h3>
+        {analysis.threats.length ? analysis.threats.map((entry) => <div className="defense-row" key={entry.typeId}>
+          <strong>{typeName(entry.typeId)}</strong><span>{entry.weak} members weak</span></div>) : <p className="muted">No shared type threats identified.</p>}
+      </article>
+      <article className="analysis-card">
+        <h3>Team Resistances</h3>
+        {resistances.length ? resistances.map((entry) => <div className="defense-row" key={entry.typeId}>
+          <strong>{typeName(entry.typeId)}</strong><span>{entry.resist} members resist</span></div>) : <p className="muted">No shared type resistances identified.</p>}
+      </article>
     </div>
-    <section className="analysis-card team-resistances">
-      <div className="analysis-section-heading">
-        <div>
-          <h3>Defensive Matchups By Pokémon</h3>
-        </div>
-        <span className="analysis-count">{members.length} / 6</span>
-      </div>
-      {!members.length && <p className="muted">Add Pokémon to analyze your team.</p>}
-      <div className="analysis-member-grid">{roster.map(({ member, pokemon: mon, types: memberTypes }) => {
-        const weak = types.filter((type) => typeMultiplierForTeam(type.id, memberTypes, chart) > 1);
-        const speed = calculateStats(baseStats(mon), member.level,
-          Object.fromEntries(STAT_KEYS.map((stat) => [stat, member[`ev_${stat}`]])) as StatValues,
-          Object.fromEntries(STAT_KEYS.map((stat) => [stat, member[`iv_${stat}`]])) as StatValues,
-          natures.find((nature) => nature.id === member.nature_id) ?? null).spe;
-        return <article className="analysis-member" key={member.id}>
-          <div className="analysis-member-title">
-            {mon.sprite_url ? <img alt="" loading="lazy" src={mon.sprite_url} /> : <span className="analysis-sprite-fallback">?</span>}
-            <div><strong>{member.nickname || formatIdentifier(mon.name)}</strong>
-              <span>Lv. {member.level} · {speed} Speed</span></div>
-          </div>
-          <div className="analysis-weakness-list">
-            {weak.length ? weak.map((type) => <span className="analysis-weakness-chip" key={type.id}>
-              {formatIdentifier(type.name)}</span>) : <span className="analysis-no-weakness">No weaknesses</span>}
-          </div>
-        </article>;
-      })}</div>
-    </section>
     <TypeHeatmap
       chart={chart}
       types={types}

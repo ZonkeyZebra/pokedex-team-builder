@@ -1201,75 +1201,93 @@ input::placeholder {
 }
 
 .type-normal {
-  background: #8d8870;
+  --type-color: #8d8870;
+  background: var(--type-color);
 }
 
 .type-fire {
-  background: #db7131;
+  --type-color: #db7131;
+  background: var(--type-color);
 }
 
 .type-water {
-  background: #4a82cf;
+  --type-color: #4a82cf;
+  background: var(--type-color);
 }
 
 .type-electric {
-  background: #c29d23;
+  --type-color: #c29d23;
+  background: var(--type-color);
 }
 
 .type-grass {
-  background: #5b9e50;
+  --type-color: #5b9e50;
+  background: var(--type-color);
 }
 
 .type-ice {
-  background: #64a9a8;
+  --type-color: #64a9a8;
+  background: var(--type-color);
 }
 
 .type-fighting {
-  background: #b34a42;
+  --type-color: #b34a42;
+  background: var(--type-color);
 }
 
 .type-poison {
-  background: #9252a1;
+  --type-color: #9252a1;
+  background: var(--type-color);
 }
 
 .type-ground {
-  background: #bd8b39;
+  --type-color: #bd8b39;
+  background: var(--type-color);
 }
 
 .type-flying {
-  background: #7181c4;
+  --type-color: #7181c4;
+  background: var(--type-color);
 }
 
 .type-psychic {
-  background: #cd5c7d;
+  --type-color: #cd5c7d;
+  background: var(--type-color);
 }
 
 .type-bug {
-  background: #82932a;
+  --type-color: #82932a;
+  background: var(--type-color);
 }
 
 .type-rock {
-  background: #9c7d3f;
+  --type-color: #9c7d3f;
+  background: var(--type-color);
 }
 
 .type-ghost {
-  background: #685b9c;
+  --type-color: #685b9c;
+  background: var(--type-color);
 }
 
 .type-dragon {
-  background: #5e59b4;
+  --type-color: #5e59b4;
+  background: var(--type-color);
 }
 
 .type-dark {
-  background: #61504a;
+  --type-color: #61504a;
+  background: var(--type-color);
 }
 
 .type-steel {
-  background: #7b8e9b;
+  --type-color: #7b8e9b;
+  background: var(--type-color);
 }
 
 .type-fairy {
-  background: #cc78a2;
+  --type-color: #cc78a2;
+  background: var(--type-color);
 }
 
 .detail-generation {
@@ -3022,6 +3040,52 @@ a.pd-evo-card:hover {
   background: var(--panel-2);
   color: var(--ink-soft);
   font-size: 11px;
+}
+
+.coverage-card-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.coverage-card-heading h3 {
+  margin-bottom: 4px;
+}
+
+.coverage-card-heading p {
+  margin: 0;
+}
+
+.coverage-count {
+  flex: 0 0 auto;
+  padding: 5px 8px;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.coverage-type-list {
+  margin-top: 14px;
+}
+
+.coverage-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.coverage-chip.covered {
+  border-color: rgba(255, 255, 255, .6);
+  background: var(--type-color, var(--accent));
+  color: white;
+  font-weight: 700;
+}
+
+.coverage-empty {
+  margin: 10px 0 0;
 }
 
 .chart-type-buttons .type-chip {
