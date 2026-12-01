@@ -3113,6 +3113,42 @@ a.pd-evo-card:hover {
   color: var(--ink);
 }
 
+.defense-row.defense-icon-row {
+  grid-template-columns: minmax(70px, auto) minmax(0, 1fr);
+  align-items: center;
+}
+
+.defense-member-icons {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.defense-member-icon {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--panel-2);
+}
+
+.defense-member-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.defense-member-fallback {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+}
+
 .speed-row {
   grid-template-columns: minmax(80px, 1fr) 2fr 35px;
   align-items: center;
@@ -3134,6 +3170,130 @@ a.pd-evo-card:hover {
 
 .team-resistances {
   margin-top: 14px;
+}
+
+.team-stat-distribution {
+  margin-top: 14px;
+}
+
+.comparison-stat-distribution {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.comparison-stat-distribution h4 {
+  margin: 0;
+  font-size: 13px;
+}
+
+.team-stat-card-heading h3,
+.team-stat-profile-heading h4 {
+  margin: 0;
+}
+
+.team-stat-card-heading p {
+  margin: 5px 0 0;
+}
+
+.team-stat-profiles {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  margin-top: 15px;
+}
+
+.team-stat-profiles.compared {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.team-stat-profile {
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--panel);
+}
+
+.team-stat-profile-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.team-stat-profile-heading h4 {
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.team-stat-profile-heading > span {
+  flex: 0 0 auto;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.team-stat-profile-heading strong {
+  color: var(--accent);
+}
+
+.team-stat-extremes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 11px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.team-stat-extremes span {
+  padding: 6px 8px;
+  border-radius: 5px;
+  background: var(--panel-2);
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.team-stat-extremes strong {
+  margin-right: 3px;
+  color: var(--accent);
+}
+
+.team-stat-extremes b {
+  margin-left: 3px;
+  color: var(--ink);
+}
+
+.team-stat-row {
+  display: grid;
+  grid-template-columns: 62px minmax(0, 1fr) 48px;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 0;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.team-stat-row > strong {
+  color: var(--ink);
+  text-align: right;
+}
+
+.team-stat-track {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: var(--panel-2);
+}
+
+.team-stat-track i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--accent-strong), var(--accent));
 }
 
 .analysis-section-heading,
@@ -3492,6 +3652,10 @@ a.pd-evo-card:hover {
   .analysis-grid,
   .analysis-member-grid,
   .comparison-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .team-stat-profiles.compared {
     grid-template-columns: 1fr;
   }
 

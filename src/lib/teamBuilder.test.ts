@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   analyzeTeam, calculateDamageRange, calculateStats, exportShowdownTeam,
-  parseShowdownTeams, typeMultiplier, type StatValues,
+  parseShowdownTeams, summarizeTeamBaseStats, typeMultiplier, type StatValues,
 } from "./teamBuilder";
 
 describe("team builder calculations", () => {
@@ -14,6 +14,25 @@ describe("team builder calculations", () => {
       { increased_stat: "atk", decreased_stat: "spa" },
     );
     expect(stats).toEqual({ hp: 175, atk: 167, def: 120, spa: 108, spd: 120, spe: 120 });
+  });
+
+  it("averages base stats, average BST, and fastest and slowest team members", () => {
+    expect(summarizeTeamBaseStats([])).toBeNull();
+    expect(summarizeTeamBaseStats([
+      {
+        name: "Meloetta (Aria Forme)",
+        base: { hp: 100, atk: 77, def: 77, spa: 128, spd: 128, spe: 90 },
+      },
+      {
+        name: "Primarina",
+        base: { hp: 80, atk: 74, def: 74, spa: 126, spd: 116, spe: 60 },
+      },
+    ])).toEqual({
+      averages: { hp: 90, atk: 76, def: 76, spa: 127, spd: 122, spe: 75 },
+      averageBST: 565,
+      fastest: { name: "Meloetta (Aria Forme)", speed: 90 },
+      slowest: { name: "Primarina", speed: 60 },
+    });
   });
 
   it("multiplies dual-type effectiveness and summarizes coverage and threats", () => {

@@ -25,6 +25,40 @@ export function calculateStats(
   })) as StatValues;
 }
 
+export type TeamBaseStatSummary = {
+  averages: StatValues;
+  averageBST: number;
+  fastest: { name: string; speed: number };
+  slowest: { name: string; speed: number };
+};
+
+export function summarizeTeamBaseStats(members: Array<{ name: string; base: BaseStats }>): TeamBaseStatSummary | null {
+  if (!members.length) return null;
+  const totalStats = Object.fromEntries(STAT_KEYS.map((stat) => [stat, 0])) as StatValues;
+  let totalBST = 0;
+  let fastest = members[0];
+  let slowest = members[0];
+  for (const member of members) {
+    let bst = 0;
+    for (const stat of STAT_KEYS) {
+      totalStats[stat] += member.base[stat];
+      bst += member.base[stat];
+    }
+    totalBST += bst;
+    if (member.base.spe > fastest.base.spe) fastest = member;
+    if (member.base.spe < slowest.base.spe) slowest = member;
+  }
+  const averages = Object.fromEntries(STAT_KEYS.map((stat) =>
+    [stat, Math.round(totalStats[stat] / members.length)],
+  )) as StatValues;
+  return {
+    averages,
+    averageBST: Math.round(totalBST / members.length),
+    fastest: { name: fastest.name, speed: fastest.base.spe },
+    slowest: { name: slowest.name, speed: slowest.base.spe },
+  };
+}
+
 export function typeMultiplier(
   attackTypeId: number,
   defenseTypeIds: number[],
