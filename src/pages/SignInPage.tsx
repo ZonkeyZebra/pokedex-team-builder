@@ -76,7 +76,7 @@ export default function SignInPage({ authError }: { authError: string | null }) 
     <main className="signin-layout">
       <section className="signin-story">
         <Link className="brand brand-on-dark" to="/" aria-label="Pokédex">
-          <img className="brand-mark" src="/imgs/Classic Poké Ball Icon.png" alt="Poké Ball" />
+          <img className="brand-mark" src="/imgs/pokeball_icon.png" alt="Poké Ball" />
         </Link>
         <div>
           <h1>Hello, Pokémon Trainer!</h1>

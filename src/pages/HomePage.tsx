@@ -17,7 +17,7 @@ export default function HomePage() {
         </Link>
         <Link className="destination-card builder-card" to="/team-builder">
           <div className="destination-icon">
-            <img className="destination-icon-image" src="/imgs/Poké Ball Trio Icon.png" alt="" />
+            <img className="destination-icon-image" src="/imgs/pokeball_trio_icon.png" alt="" />
           </div>
           <div className="destination-copy">
             <h2>Team builder</h2>

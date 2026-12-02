@@ -40,7 +40,7 @@ function AppLayout({ children }: { children: ReactNode }) {
     <div className={`app-shell${location.pathname.startsWith("/pokedex/") ? " detail-mode" : ""}`}>
       <header className="topbar">
         <Link className="brand" to="/home" aria-label="Pokédex home">
-          <img className="brand-mark" src="/imgs/Classic Poké Ball Icon.png" alt="Poké Ball" />
+          <img className="brand-mark" src="/imgs/pokeball_icon.png" alt="Poké Ball" />
         </Link>
         <nav className="topnav" aria-label="Main navigation">
           <Link to="/pokedex">Pokédex</Link>
