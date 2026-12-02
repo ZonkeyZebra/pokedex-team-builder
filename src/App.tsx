@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
 import { Link, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import pokeballIcon from "../imgs/pokeball_icon.png";
 import { useAuth } from "./lib/auth";
 import { isSupabaseConfigured } from "./lib/supabase";
 import SignInPage from "./pages/SignInPage";
@@ -40,7 +41,7 @@ function AppLayout({ children }: { children: ReactNode }) {
     <div className={`app-shell${location.pathname.startsWith("/pokedex/") ? " detail-mode" : ""}`}>
       <header className="topbar">
         <Link className="brand" to="/home" aria-label="Pokédex home">
-          <img className="brand-mark" src="/imgs/pokeball_icon.png" alt="Poké Ball" />
+          <img className="brand-mark" src={pokeballIcon} alt="Poké Ball" />
         </Link>
         <nav className="topnav" aria-label="Main navigation">
           <Link to="/pokedex">Pokédex</Link>

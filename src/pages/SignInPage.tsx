@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
+import pokeballIcon from "../../imgs/pokeball_icon.png";
 import { getAuthRedirectUrl } from "../lib/authUrls";
 import { supabase } from "../lib/supabase";
 
@@ -76,7 +77,7 @@ export default function SignInPage({ authError }: { authError: string | null }) 
     <main className="signin-layout">
       <section className="signin-story">
         <Link className="brand brand-on-dark" to="/" aria-label="Pokédex">
-          <img className="brand-mark" src="/imgs/pokeball_icon.png" alt="Poké Ball" />
+          <img className="brand-mark" src={pokeballIcon} alt="Poké Ball" />
         </Link>
         <div>
           <h1>Hello, Pokémon Trainer!</h1>
