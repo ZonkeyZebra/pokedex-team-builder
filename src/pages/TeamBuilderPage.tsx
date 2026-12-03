@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { Link } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 import { formatIdentifier } from "../lib/format";
 import {
@@ -673,11 +674,8 @@ export default function TeamBuilderPage() {
                   const member = members.find((entry) => entry.slot === index + 1);
                   const mon = member ? pokemon[member.pokemon_id] : null;
                   return <article className={`roster-slot${member ? " filled" : ""}${member?.id === activeMember ? " active-slot" : ""}`}
-                    aria-label={member ? `Edit ${member.nickname || formatIdentifier(mon?.name ?? "Pokémon")}, slot ${index + 1}` : `Open team slot ${index + 1}`}
-                    aria-pressed={member ? member.id === activeMember : undefined}
                     draggable={Boolean(member) && !saving}
                     key={index}
-                    onClick={() => member ? setActiveMember(member.id) : selectOpenSlot(index + 1)}
                     onDragStart={(event) => {
                       if (!member) return;
                       event.dataTransfer.effectAllowed = "move";
@@ -689,20 +687,18 @@ export default function TeamBuilderPage() {
                       const memberId = Number(event.dataTransfer.getData("text/plain"));
                       const dragged = members.find((entry) => entry.id === memberId);
                       if (dragged) void moveMember(dragged, index + 1);
-                    }}
-                    onKeyDown={(event) => {
-                      if (event.key === "Enter" || event.key === " ") {
-                        event.preventDefault();
-                        if (member) setActiveMember(member.id);
-                        else selectOpenSlot(index + 1);
-                      }
-                    }} role="button" tabIndex={0}>
+                    }}>
                     <span className="slot-number">0{index + 1}</span>
-                    {member && mon ? <>
-                      {mon.sprite_url && <img alt="" src={mon.sprite_url} />}
-                      <h3>{member.nickname || formatIdentifier(mon.name)}</h3>
-                      <p>#{String(mon.dex_number).padStart(3, "0")} · Lv. {member.level}</p>
-                    </> : <><span className="slot-plus">+</span><p>Open slot</p></>}
+                    <button className="roster-slot-select" type="button"
+                      aria-label={member ? `Edit ${member.nickname || formatIdentifier(mon?.name ?? "Pokémon")}, slot ${index + 1}` : `Open team slot ${index + 1}`}
+                      aria-pressed={member ? member.id === activeMember : undefined}
+                      onClick={() => member ? setActiveMember(member.id) : selectOpenSlot(index + 1)}>
+                      {member && mon ? <>
+                        {mon.sprite_url && <img alt="" src={mon.sprite_url} />}
+                        <h3>{member.nickname || formatIdentifier(mon.name)}</h3>
+                        <p>#{String(mon.dex_number).padStart(3, "0")} · Lv. {member.level}</p>
+                      </> : <><span className="slot-plus">+</span><p>Open slot</p></>}
+                    </button>
                   </article>;
                 })}
               </div>
@@ -726,6 +722,7 @@ export default function TeamBuilderPage() {
                   <div><p className="eyebrow">Set editor · slot {selectedMember.slot}</p>
                     <h3>{selectedMember.nickname || formatIdentifier(selectedPokemon.name)}</h3></div>
                   <div className="editor-actions">
+                    <Link className="button secondary" to={`/pokedex/${selectedPokemon.id}`}>Pokédex entry</Link>
                     <label className="move-slot-control">Move / swap
                       <select aria-label="Move Pokémon to slot" disabled={saving} onChange={(event) => {
                         if (event.target.value) void moveMember(selectedMember, Number(event.target.value));

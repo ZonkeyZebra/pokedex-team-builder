@@ -198,6 +198,75 @@ export default function PokemonDetailPage() {
   const [shiny, setShiny] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [teams, setTeams] = useState<Array<{ id: number; name: string }>>([]);
+  const [selectedTeamId, setSelectedTeamId] = useState<number | null>(null);
+  const [teamsLoading, setTeamsLoading] = useState(true);
+  const [addingToTeam, setAddingToTeam] = useState(false);
+  const [teamMessage, setTeamMessage] = useState<string | null>(null);
+  const [teamError, setTeamError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!supabase) {
+      setTeamsLoading(false);
+      return;
+    }
+
+    let active = true;
+    async function loadTeams() {
+      try {
+        const { data, error: teamsError } = await supabase!
+          .from("team")
+          .select("id,name")
+          .order("updated_at", { ascending: false });
+        if (teamsError) throw teamsError;
+        if (!active) return;
+        const loadedTeams = (data ?? []) as Array<{ id: number; name: string }>;
+        setTeams(loadedTeams);
+        setSelectedTeamId(loadedTeams[0]?.id ?? null);
+      } catch (requestError) {
+        if (active) {
+          setTeamError(requestError instanceof Error ? requestError.message : "Could not load your teams.");
+        }
+      } finally {
+        if (active) setTeamsLoading(false);
+      }
+    }
+
+    void loadTeams();
+    return () => { active = false; };
+  }, []);
+
+  async function addPokemonToTeam() {
+    if (!supabase || !pokemon || selectedTeamId === null || addingToTeam) return;
+    setAddingToTeam(true);
+    setTeamError(null);
+    setTeamMessage(null);
+    try {
+      const { data: members, error: membersError } = await supabase
+        .from("team_member")
+        .select("slot")
+        .eq("team_id", selectedTeamId)
+        .order("slot");
+      if (membersError) throw membersError;
+      const occupiedSlots = new Set((members ?? []).map((member) => member.slot as number));
+      const slot = [1, 2, 3, 4, 5, 6].find((candidate) => !occupiedSlots.has(candidate));
+      if (slot === undefined) {
+        setTeamError("That team is full. Remove a Pokémon or choose another team.");
+        return;
+      }
+
+      const { error: insertError } = await supabase
+        .from("team_member")
+        .insert({ team_id: selectedTeamId, slot, pokemon_id: pokemon.id });
+      if (insertError) throw insertError;
+      const teamName = teams.find((team) => team.id === selectedTeamId)?.name ?? "your team";
+      setTeamMessage(`${formatIdentifier(pokemon.name)} added to ${teamName}.`);
+    } catch (requestError) {
+      setTeamError(requestError instanceof Error ? requestError.message : "Could not add this Pokémon to your team.");
+    } finally {
+      setAddingToTeam(false);
+    }
+  }
 
   useEffect(() => {
     if (!supabase) return;
@@ -604,6 +673,34 @@ export default function PokemonDetailPage() {
                     <dd>{detail.eggGroups.length ? detail.eggGroups.map((group) => formatIdentifier(group.name)).join(", ") : "—"}</dd>
                   </div>
                 </dl>
+              </div>
+
+              <div className="detail-team-action">
+                <p className="pd-label">Add to team</p>
+                {teamsLoading ? <p className="detail-muted">Loading your teams…</p> : teams.length ? (
+                  <div className="detail-team-controls">
+                    <label>
+                      <span className="visually-hidden">Choose a team</span>
+                      <select
+                        aria-label="Choose a team"
+                        onChange={(event) => {
+                          setSelectedTeamId(Number(event.target.value));
+                          setTeamMessage(null);
+                          setTeamError(null);
+                        }}
+                        value={selectedTeamId ?? ""}
+                      >
+                        {teams.map((team) => <option key={team.id} value={team.id}>{team.name}</option>)}
+                      </select>
+                    </label>
+                    <button className="button primary" disabled={addingToTeam || selectedTeamId === null}
+                      onClick={() => void addPokemonToTeam()} type="button">
+                      {addingToTeam ? "Adding…" : "Add"}
+                    </button>
+                  </div>
+                ) : <Link className="button secondary" to="/team-builder">Create a team</Link>}
+                {teamError && <p className="notice error" role="alert">{teamError}</p>}
+                {teamMessage && <p className="notice success" role="status">{teamMessage}</p>}
               </div>
             </aside>
 

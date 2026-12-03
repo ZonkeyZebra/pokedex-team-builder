@@ -738,6 +738,19 @@ input::placeholder {
   color: var(--muted);
 }
 
+.roster-slot-select {
+  width: 100%;
+  min-height: 145px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 18px 8px 28px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+}
+
 .roster-slot.filled {
   border-style: solid;
   background: var(--panel-2);
@@ -756,6 +769,7 @@ input::placeholder {
   width: 67px;
   height: 67px;
   object-fit: contain;
+  pointer-events: none;
 }
 
 .roster-slot h3 {
@@ -2304,6 +2318,50 @@ input::placeholder {
 /* Main column */
 .pd-main .detail-identity {
   padding: 0;
+}
+
+.detail-team-action {
+  display: grid;
+  gap: 7px;
+}
+
+.detail-team-action .pd-label {
+  margin-bottom: 0;
+}
+
+.detail-team-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.detail-team-action select {
+  width: 100%;
+  max-width: 220px;
+  min-height: 32px;
+  padding: 0 24px 0 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--ink);
+  font-size: 11px;
+}
+
+.detail-team-action .button {
+  min-height: 32px;
+  padding: 7px 10px;
+  font-size: 11px;
+}
+
+.detail-team-action .detail-muted {
+  margin: 0;
+  font-size: 11px;
+}
+
+.detail-team-action .notice {
+  margin: 0;
+  padding: 7px 9px;
+  font-size: 11px;
 }
 
 .pd-banner {
