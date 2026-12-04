@@ -6,7 +6,11 @@ import {
   analyzeTeam, calculateStats, exportShowdownTeam, parseShowdownTeams, STAT_KEYS, summarizeTeamBaseStats,
   type BaseStats, type Nature, type ShowdownSet, type StatKey, type StatValues, type TeamBaseStatSummary,
 } from "../lib/teamBuilder";
+import AnalysisSectionNav from "../components/AnalysisSectionNav";
+import MatchupPopover, { formatMultiplier } from "../components/MatchupPopover";
+import StatCompare from "../components/StatCompare";
 import TypeHeatmap from "../components/TypeHeatmap";
+import { useMediaQuery } from "../hooks/useMediaQuery";
 
 type Team = { id: number; name: string; generation: number };
 type Member = {
@@ -849,6 +853,16 @@ function StatRow({ stat, member, pokemon, nature, onChange, onBlur }: {
   </tr>;
 }
 
+const ANALYSIS_SECTIONS = [
+  { id: "analysis-overview", label: "Overview" },
+  { id: "analysis-coverage", label: "Coverage" },
+  { id: "analysis-weaknesses", label: "Weaknesses" },
+  { id: "analysis-resistances", label: "Resistances" },
+  { id: "analysis-averages", label: "Averages" },
+  { id: "analysis-matchups", label: "Matchups" },
+  { id: "analysis-compare", label: "Compare" },
+];
+
 function TeamAnalysis({
   analysis, types, members, pokemon, pokemonTypes, chart, team, teams,
   comparisonTeamId, comparisonMembers, comparisonLoading, onComparisonChange,
@@ -859,6 +873,7 @@ function TeamAnalysis({
   comparisonMembers: ComparisonMember[]; comparisonLoading: boolean;
   onComparisonChange: (id: string) => void;
 }) {
+  const isPhone = useMediaQuery("(max-width: 620px)");
   const typeName = (id: number) => formatIdentifier(types.find((type) => type.id === id)?.name ?? "Unknown");
   const resistances = analysis.defenses.filter((entry) => entry.resist > 1);
   const roster = members.flatMap((member) => {
@@ -873,8 +888,16 @@ function TeamAnalysis({
   const statScale = Math.max(1, ...(statSummary ? STAT_KEYS.map((stat) => statSummary.averages[stat]) : []));
   const comparisonStatScale = Math.max(statScale,
     ...(comparisonStatSummary ? STAT_KEYS.map((stat) => comparisonStatSummary.averages[stat]) : []));
+  const toEntries = (typeId: number, list: ComparisonMember[]) =>
+    list.map(({ member, pokemon: mon, types: memberTypes }) => ({
+      id: member.id,
+      name: member.nickname || formatIdentifier(mon.name),
+      sprite: mon.sprite_url,
+      note: formatMultiplier(typeMultiplierForTeam(typeId, memberTypes, chart)),
+    }));
   return <section className="analysis-panel">
-    <header className="analysis-hero">
+    <AnalysisSectionNav sections={ANALYSIS_SECTIONS} />
+    <header className="analysis-hero" id="analysis-overview">
       <div className="analysis-sprite-row" aria-label={`${members.length} Pokémon on this team`}>
         {roster.map(({ member, pokemon: mon }) => <span className="analysis-sprite" key={member.id}>
           {mon.sprite_url ? <img alt="" loading="lazy" src={mon.sprite_url} /> : <span aria-hidden="true">?</span>}
@@ -887,11 +910,9 @@ function TeamAnalysis({
       </div>
     </header>
     <div className="analysis-grid">
-      <article className="analysis-card">
+      <article className="analysis-card" id="analysis-coverage">
         <div className="coverage-card-heading">
-          <div>
-            <h3>Move Coverage</h3>
-          </div>
+          <div><h3>Move Coverage</h3></div>
           <span className="coverage-count">{analysis.coverage.length}/{types.length}</span>
         </div>
         <div aria-label="Move coverage by type" className="type-chip-list coverage-type-list" role="list">
@@ -905,7 +926,7 @@ function TeamAnalysis({
         </div>
         {!analysis.coverage.length && <p className="muted small-copy coverage-empty">Add moves to see which types your team can hit super-effectively.</p>}
       </article>
-      <article className="analysis-card">
+      <article className="analysis-card" id="analysis-weaknesses">
         <h3>Team Weaknesses</h3>
         {analysis.threats.length ? analysis.threats.map((entry) => {
           const affected = roster.filter(({ types: memberTypes }) =>
@@ -913,10 +934,12 @@ function TeamAnalysis({
           return <div className="defense-row defense-icon-row" key={entry.typeId}>
             <strong>{typeName(entry.typeId)}</strong>
             <MatchupPokemonIcons members={affected} typeName={typeName(entry.typeId)} relation="weak to" />
+            <MatchupPopover count={affected.length} entries={toEntries(entry.typeId, affected)}
+              title={`Weak to ${typeName(entry.typeId)}`} tone="weak" />
           </div>;
         }) : <p className="muted">No shared type threats identified.</p>}
       </article>
-      <article className="analysis-card">
+      <article className="analysis-card" id="analysis-resistances">
         <h3>Team Resistances</h3>
         {resistances.length ? resistances.map((entry) => {
           const affected = roster.filter(({ types: memberTypes }) =>
@@ -924,33 +947,28 @@ function TeamAnalysis({
           return <div className="defense-row defense-icon-row" key={entry.typeId}>
             <strong>{typeName(entry.typeId)}</strong>
             <MatchupPokemonIcons members={affected} typeName={typeName(entry.typeId)} relation="resist" />
+            <MatchupPopover count={affected.length} entries={toEntries(entry.typeId, affected)}
+              title={`Resists ${typeName(entry.typeId)}`} tone="resist" />
           </div>;
         }) : <p className="muted">No shared type resistances identified.</p>}
       </article>
     </div>
-    <section className="analysis-card team-stat-distribution">
-      <div className="team-stat-card-heading">
-        <h3>Team Averages</h3>
-      </div>
+    <section className="analysis-card team-stat-distribution" id="analysis-averages">
+      <div className="team-stat-card-heading"><h3>Team Averages</h3></div>
       <div className="team-stat-profiles">
         <TeamStatProfile teamName={team.name} summary={statSummary} scale={statScale} />
       </div>
     </section>
-    <TypeHeatmap
-      chart={chart}
-      types={types}
+    <TypeHeatmap chart={chart} types={types}
       rows={roster.map(({ member, pokemon: mon, types: memberTypes }) => ({
         id: member.id,
         label: member.nickname || formatIdentifier(mon.name),
         sprite: mon.sprite_url,
         types: memberTypes,
-      }))}
-    />
-    <section className="analysis-card team-comparison">
+      }))} />
+    <section className="analysis-card team-comparison" id="analysis-compare">
       <div className="comparison-heading">
-        <div>
-          <h3>Compare Teams</h3>
-        </div>
+        <div><h3>Compare Teams</h3></div>
         <label>Compare with
           <select aria-label="Compare with team" disabled={teams.length < 2}
             onChange={(event) => onComparisonChange(event.target.value)} value={comparisonTeamId ?? ""}>
@@ -965,16 +983,20 @@ function TeamAnalysis({
           : comparisonTeam ? <>
             <div className="comparison-grid">
               <TeamComparisonColumn teamName={team.name} roster={roster} types={types} chart={chart} />
-              <TeamComparisonColumn
-                teamName={comparisonTeam.name}
+              <TeamComparisonColumn teamName={comparisonTeam.name}
                 roster={comparisonMembers} types={types} chart={chart} />
             </div>
             <div className="comparison-stat-distribution">
               <h4>Stat Comparison</h4>
-              <div className="team-stat-profiles compared">
-                <TeamStatProfile teamName={team.name} summary={statSummary} scale={comparisonStatScale} />
-                <TeamStatProfile teamName={comparisonTeam.name} summary={comparisonStatSummary} scale={comparisonStatScale} />
-              </div>
+              {isPhone
+                ? <StatCompare teams={[
+                  { name: team.name, summary: statSummary },
+                  { name: comparisonTeam.name, summary: comparisonStatSummary },
+                ]} />
+                : <div className="team-stat-profiles compared">
+                  <TeamStatProfile teamName={team.name} summary={statSummary} scale={comparisonStatScale} />
+                  <TeamStatProfile teamName={comparisonTeam.name} summary={comparisonStatSummary} scale={comparisonStatScale} />
+                </div>}
             </div>
           </> : <p className="comparison-empty">Choose one of your saved teams to compare its lineup and type matchups.</p>}
     </section>

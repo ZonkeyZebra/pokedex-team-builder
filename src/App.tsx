@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
-import { Link, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { Link, NavLink, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import pokeballIcon from "../imgs/pokeball_icon.png";
 import { useAuth } from "./lib/auth";
 import { isSupabaseConfigured } from "./lib/supabase";
@@ -12,6 +12,16 @@ const PokemonDetailPage = lazy(() => import("./pages/PokemonDetailPage"));
 const ResetPasswordPage = lazy(() => import("./pages/ResetPasswordPage"));
 const TeamBuilderPage = lazy(() => import("./pages/TeamBuilderPage"));
 const ToolsPage = lazy(() => import("./pages/ToolsPage"));
+
+const NAV_ITEMS = [
+  { to: "/pokedex", label: "Pokédex",
+    icon: <><circle cx="12" cy="12" r="9" /><path d="M3 12h18" /></> },
+  { to: "/team-builder", label: "Team builder",
+    icon: <><rect x="4" y="4" width="7" height="7" /><rect x="13" y="4" width="7" height="7" />
+      <rect x="4" y="13" width="7" height="7" /><rect x="13" y="13" width="7" height="7" /></> },
+  { to: "/tools", label: "Battle tools",
+    icon: <><path d="M4 7h10M18 7h2M4 17h2M10 17h10" /><circle cx="16" cy="7" r="2" /><circle cx="8" cy="17" r="2" /></> },
+];
 
 function PageLoading() {
   return <main className="center-screen"><p className="muted">Loading page…</p></main>;
@@ -44,9 +54,13 @@ function AppLayout({ children }: { children: ReactNode }) {
           <img className="brand-mark" src={pokeballIcon} alt="Poké Ball" />
         </Link>
         <nav className="topnav" aria-label="Main navigation">
-          <Link to="/pokedex">Pokédex</Link>
-          <Link to="/team-builder">Team builder</Link>
-          <Link to="/tools">Battle tools</Link>
+          {NAV_ITEMS.map((item) => (
+            <NavLink key={item.to} to={item.to}>
+              <svg aria-hidden="true" fill="none" height="22" stroke="currentColor"
+                strokeWidth="2" viewBox="0 0 24 24" width="22">{item.icon}</svg>
+              <span>{item.label}</span>
+            </NavLink>
+          ))}
         </nav>
         <div className="account">
           <span className="account-email">{session?.user.email}</span>

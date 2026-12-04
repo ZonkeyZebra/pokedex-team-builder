@@ -8,8 +8,9 @@
 | 11/19/26 | Worked on fixing alternate form description issues. Turns out my original API could not get that information, so I had to write a few scripts, use another API, and then create a CSV that I could update my database from. | 1 |
 | 11/23/26 | Finally got all the alternate forms of pokemon detail pages adequately accurate. Expanded the team builder functionality as well. | 2.5 |
 | 11/30/26 | Updated fonts and page text. Improved layout and visualizations of the team builder analysis pages. There is still a current issue with the navbar on mobile that will need fixing for that section. Made improvements to the matchup tools and added icons in the app. | 4.5 |
+| 12/3/26 | Made improvements to mobile design for the team builder. | 1 |
 
 
 |           |    |
 |---------- | -- |
-| **Total** | 16 |
+| **Total** | 17 |
