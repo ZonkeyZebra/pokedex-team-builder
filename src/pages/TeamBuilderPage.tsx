@@ -2,12 +2,17 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 import { formatIdentifier } from "../lib/format";
+import { errorMessage } from "../lib/errors";
 import {
   analyzeTeam, calculateStats, exportShowdownTeam, parseShowdownTeams, STAT_KEYS, summarizeTeamBaseStats,
   type BaseStats, type Nature, type ShowdownSet, type StatKey, type StatValues, type TeamBaseStatSummary,
 } from "../lib/teamBuilder";
 import AnalysisSectionNav from "../components/AnalysisSectionNav";
 import MatchupPopover, { formatMultiplier } from "../components/MatchupPopover";
+import MovePicker, { type PickerMove } from "../components/MovePicker";
+import PokemonSearchSheet, { type PokemonSummary } from "../components/PokemonSearchSheet";
+import SaveStatus, { type SaveState } from "../components/SaveStatus";
+import Sheet from "../components/Sheet";
 import StatCompare from "../components/StatCompare";
 import TypeHeatmap from "../components/TypeHeatmap";
 import { useMediaQuery } from "../hooks/useMediaQuery";
@@ -20,15 +25,13 @@ type Member = {
   iv_hp: number; iv_atk: number; iv_def: number; iv_spa: number; iv_spd: number; iv_spe: number;
   moves: Array<number | null>;
 };
-type Pokemon = {
-  id: number; dex_number: number; name: string; form_name: string | null; sprite_url: string | null;
-  base_hp: number; base_atk: number; base_def: number; base_spa: number; base_spd: number; base_spe: number;
-};
+type Pokemon = PokemonSummary;
 type Type = { id: number; name: string };
-type Move = { id: number; name: string; type_id: number; damage_class: string; power: number | null };
+type Move = PickerMove;
 type Named = { id: number; name: string };
 type NatureRow = Named & Nature;
 type ComparisonMember = { member: Member; pokemon: Pokemon; types: number[] };
+type EditorTab = "details" | "stats" | "moves";
 
 const GENERATIONS = [3, 4, 5, 6, 7, 8, 9];
 const STAT_LABELS: Record<StatKey, string> = {
@@ -37,6 +40,24 @@ const STAT_LABELS: Record<StatKey, string> = {
 const TEAM_AVERAGE_LABELS: Record<StatKey, string> = {
   hp: "HP", atk: "Atk", def: "Def", spa: "SpA", spd: "SpD", spe: "Spe",
 };
+const EDITOR_TABS: Array<{ id: EditorTab; label: string }> = [
+  { id: "details", label: "Details" },
+  { id: "stats", label: "Stats" },
+  { id: "moves", label: "Moves" },
+];
+const EV_PRESETS: Array<{ label: string; evs: Partial<StatValues> }> = [
+  { label: "Physical sweeper", evs: { hp: 4, atk: 252, spe: 252 } },
+  { label: "Special sweeper", evs: { hp: 4, spa: 252, spe: 252 } },
+  { label: "Bulky (Def)", evs: { hp: 252, def: 252, spd: 4 } },
+  { label: "Bulky (Sp. Def)", evs: { hp: 252, def: 4, spd: 252 } },
+  { label: "Clear EVs", evs: {} },
+];
+// Only these columns are written when a set is edited. Slot and team are changed by their own actions.
+const EDITABLE_FIELDS = [
+  "nickname", "level", "nature_id", "ability_id", "item_id",
+  "ev_hp", "ev_atk", "ev_def", "ev_spa", "ev_spd", "ev_spe",
+  "iv_hp", "iv_atk", "iv_def", "iv_spa", "iv_spd", "iv_spe",
+] as const;
 
 function baseStats(mon: Pokemon): BaseStats {
   return { hp: mon.base_hp, atk: mon.base_atk, def: mon.base_def, spa: mon.base_spa, spd: mon.base_spd, spe: mon.base_spe };
@@ -44,6 +65,10 @@ function baseStats(mon: Pokemon): BaseStats {
 
 function toIdentifier(value: string) {
   return value.toLowerCase().replace(/[.'’]/g, "").replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "");
+}
+
+function evTotal(member: Member) {
+  return STAT_KEYS.reduce((sum, stat) => sum + member[`ev_${stat}`], 0);
 }
 
 export default function TeamBuilderPage() {
@@ -63,21 +88,29 @@ export default function TeamBuilderPage() {
   const [items, setItems] = useState<Named[]>([]);
   const [moves, setMoves] = useState<Record<number, Move>>({});
   const [activeMember, setActiveMember] = useState<number | null>(null);
+  const [editorOpen, setEditorOpen] = useState(false);
+  const [editorTab, setEditorTab] = useState<EditorTab>("details");
   const [learnableMoves, setLearnableMoves] = useState<Move[]>([]);
   const [panel, setPanel] = useState<"build" | "analysis" | "import-export">("build");
   const [teamName, setTeamName] = useState("");
   const [renamingTeam, setRenamingTeam] = useState(false);
   const [editedTeamName, setEditedTeamName] = useState("");
-  const [pokemonSearch, setPokemonSearch] = useState("");
-  const [pokemonResults, setPokemonResults] = useState<Pokemon[]>([]);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [recentPicks, setRecentPicks] = useState<Pokemon[]>([]);
   const [targetSlot, setTargetSlot] = useState<number | null>(null);
   const [showdownText, setShowdownText] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [saveState, setSaveState] = useState<SaveState>({ status: "idle" });
+  const [moveErrors, setMoveErrors] = useState<Record<number, string | undefined>>({});
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
-  const pokemonSearchRef = useRef<HTMLInputElement>(null);
+  const membersRef = useRef<Member[]>([]);
+  const pendingSaves = useRef(new Map<number, number>());
+  const inflightSaves = useRef(0);
+  const savedTimer = useRef<number | undefined>(undefined);
   const selectedTeam = teams.find((team) => team.id === teamId);
+  membersRef.current = members;
 
   useEffect(() => {
     if (!supabase) { setLoading(false); return; }
@@ -117,6 +150,10 @@ export default function TeamBuilderPage() {
   }, []);
 
   useEffect(() => {
+    // Switching teams: save anything still waiting, and close the editor for the old team.
+    flushAllPending();
+    setEditorOpen(false);
+    setSearchOpen(false);
     if (!supabase || teamId === null) { setMembers([]); setPokemon({}); setPokemonTypes({}); return; }
     let active = true;
     async function loadMembers() {
@@ -151,7 +188,7 @@ export default function TeamBuilderPage() {
         const moveIds = [...new Set(moveRows.map((row) => row.move_id))];
         let moveData: Move[] = [];
         if (moveIds.length) {
-          const { data, error: moveError } = await supabase!.from("move").select("id,name,type_id,damage_class,power").in("id", moveIds);
+          const { data, error: moveError } = await supabase!.from("move").select("id,name,type_id,damage_class,power,accuracy").in("id", moveIds);
           if (moveError) throw moveError;
           moveData = (data ?? []) as Move[];
         }
@@ -172,6 +209,9 @@ export default function TeamBuilderPage() {
     void loadMembers();
     return () => { active = false; };
   }, [teamId]);
+
+  // Save anything still waiting if the page is left.
+  useEffect(() => () => flushAllPending(), []);
 
   useEffect(() => {
     if (comparisonTeamId === teamId) {
@@ -231,7 +271,7 @@ export default function TeamBuilderPage() {
   const selectedPokemon = selectedMember ? pokemon[selectedMember.pokemon_id] : null;
 
   useEffect(() => {
-    if (!supabase || !selectedMember || !selectedTeam) { setLearnableMoves([]); return; }
+    if (!supabase || !selectedMember || !selectedTeam || !editorOpen) { setLearnableMoves([]); return; }
     let active = true;
     async function loadMoves() {
       const { data: learnset, error: learnsetError } = await supabase!
@@ -241,17 +281,17 @@ export default function TeamBuilderPage() {
       const ids = [...new Set((learnset ?? []).map((row) => (row as { move_id: number }).move_id))];
       if (!ids.length) { if (active) setLearnableMoves([]); return; }
       const { data, error: movesError } = await supabase!.from("move")
-        .select("id,name,type_id,damage_class,power").in("id", ids).order("name");
+        .select("id,name,type_id,damage_class,power,accuracy").in("id", ids).order("name");
       if (!active) return;
       if (movesError) setError(movesError.message);
       else setLearnableMoves((data ?? []) as Move[]);
     }
     void loadMoves();
     return () => { active = false; };
-  }, [selectedMember?.id, selectedMember?.pokemon_id, selectedTeam?.generation]);
+  }, [selectedMember?.id, selectedMember?.pokemon_id, selectedTeam?.generation, editorOpen]);
 
   useEffect(() => {
-    if (!supabase || !selectedMember) { setAvailableAbilityIds([]); return; }
+    if (!supabase || !selectedMember || !editorOpen) { setAvailableAbilityIds([]); return; }
     let active = true;
     async function loadAbilities() {
       const { data, error: abilityError } = await supabase!.from("pokemon_ability")
@@ -262,11 +302,16 @@ export default function TeamBuilderPage() {
     }
     void loadAbilities();
     return () => { active = false; };
-  }, [selectedMember?.id, selectedMember?.pokemon_id]);
+  }, [selectedMember?.id, selectedMember?.pokemon_id, editorOpen]);
 
   useEffect(() => {
     if (panel === "import-export") setShowdownText(buildExport());
   }, [panel, members, pokemon, moves, natures, items, abilities]);
+
+  useEffect(() => {
+    // Moves picked for one Pokémon do not carry over to the next one.
+    setMoveErrors({});
+  }, [activeMember, editorOpen]);
 
   function buildExport() {
     return exportShowdownTeam(members.map((member) => {
@@ -285,6 +330,85 @@ export default function TeamBuilderPage() {
       };
     }));
   }
+
+  // ---------------------------------------------------------------- saving
+
+  /** Runs a save, keeping the status line (saving / saved / failed with retry) up to date. */
+  async function runSave(task: () => Promise<void>, retry: () => void, onError?: (message: string) => void) {
+    window.clearTimeout(savedTimer.current);
+    inflightSaves.current += 1;
+    setSaveState({ status: "saving" });
+    try {
+      await task();
+      inflightSaves.current -= 1;
+      if (inflightSaves.current === 0 && pendingSaves.current.size === 0) {
+        setSaveState({ status: "saved" });
+        savedTimer.current = window.setTimeout(() => setSaveState({ status: "idle" }), 2500);
+      }
+    } catch (saveError) {
+      inflightSaves.current -= 1;
+      const text = errorMessage(saveError, "Could not save your changes.");
+      onError?.(text);
+      setSaveState({ status: "error", message: text, inline: Boolean(onError), retry });
+    }
+  }
+
+  async function persistMember(member: Member) {
+    if (!supabase) return;
+    const values = Object.fromEntries(EDITABLE_FIELDS.map((field) => [field, member[field]]));
+    const { error: updateError } = await supabase.from("team_member").update(values).eq("id", member.id);
+    if (updateError) throw updateError;
+  }
+
+  function flushSave(memberId: number): Promise<void> {
+    const member = membersRef.current.find((entry) => entry.id === memberId);
+    if (!member) {
+      setSaveState({ status: "idle" });
+      return Promise.resolve();
+    }
+    return runSave(() => persistMember(member), () => void flushSave(memberId));
+  }
+
+  /** Waits briefly after the last change, then saves the whole set once. */
+  function queueSave(memberId: number, delay = 400) {
+    const existing = pendingSaves.current.get(memberId);
+    if (existing !== undefined) window.clearTimeout(existing);
+    window.clearTimeout(savedTimer.current);
+    setSaveState({ status: "saving" });
+    const timer = window.setTimeout(() => {
+      pendingSaves.current.delete(memberId);
+      void flushSave(memberId);
+    }, delay);
+    pendingSaves.current.set(memberId, timer);
+  }
+
+  function flushAllPending() {
+    const ids = [...pendingSaves.current.keys()];
+    for (const timer of pendingSaves.current.values()) window.clearTimeout(timer);
+    pendingSaves.current.clear();
+    for (const id of ids) void flushSave(id);
+  }
+
+  function editMember(id: number, patch: Partial<Member>) {
+    setMembers((current) => current.map((member) => member.id === id ? { ...member, ...patch } : member));
+  }
+
+  function changeMember(id: number, patch: Partial<Member>, delay = 400) {
+    editMember(id, patch);
+    queueSave(id, delay);
+  }
+
+  function closeEditor() {
+    flushAllPending();
+    setEditorOpen(false);
+  }
+
+  function openEditor(memberId: number) {
+    setActiveMember(memberId);
+    setEditorOpen(true);
+  }
+
+  // ---------------------------------------------------------------- team actions
 
   async function createTeam(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -338,21 +462,6 @@ export default function TeamBuilderPage() {
     } finally { setSaving(false); }
   }
 
-  async function searchPokemon(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!supabase || !pokemonSearch.trim()) return;
-    setError(null);
-    const term = pokemonSearch.trim().toLowerCase().replace(/\s+/g, "-");
-    const { data, error: searchError } = await supabase.from("pokemon")
-      .select("id,dex_number,name,form_name,sprite_url,base_hp,base_atk,base_def,base_spa,base_spd,base_spe")
-      .ilike("name", `%${term}%`).order("dex_number").order("id").limit(25);
-    if (searchError) setError(searchError.message);
-    else {
-      setPokemonResults((data ?? []) as Pokemon[]);
-      if (!data?.length) setError("No matching Pokémon found.");
-    }
-  }
-
   async function loadPokemonTypes(id: number) {
     if (pokemonTypes[id]) return pokemonTypes[id];
     const { data, error: queryError } = await supabase!.from("pokemon_type").select("type_id").eq("pokemon_id", id).order("slot");
@@ -362,33 +471,50 @@ export default function TeamBuilderPage() {
     return result;
   }
 
-  async function addPokemon(mon: Pokemon) {
-    if (!supabase || teamId === null || members.length >= 6) return;
-    setSaving(true); setError(null);
+  /** Adds a Pokémon from the search sheet. Resolves to an error message, or null on success. */
+  async function addPokemon(mon: Pokemon): Promise<string | null> {
+    if (!supabase || teamId === null) return "Choose or create a team first.";
+    if (members.length >= 6) return "This team is full. Remove a Pokémon to add another.";
     try {
       const occupied = new Set(members.map((member) => member.slot));
       const slot = targetSlot !== null && !occupied.has(targetSlot)
         ? targetSlot : [1, 2, 3, 4, 5, 6].find((value) => !occupied.has(value));
-      if (slot === undefined) return;
+      if (slot === undefined) return "This team is full. Remove a Pokémon to add another.";
       const { data, error: insertError } = await supabase.from("team_member")
         .insert({ team_id: teamId, slot, pokemon_id: mon.id }).select("*").single();
       if (insertError) throw insertError;
       await loadPokemonTypes(mon.id);
       setPokemon((current) => ({ ...current, [mon.id]: mon }));
       setMembers((current) => [...current, { ...(data as Omit<Member, "moves">), moves: [null, null, null, null] }].sort((a, b) => a.slot - b.slot));
-      setActiveMember((data as Member).id); setPokemonResults([]); setPokemonSearch(""); setTargetSlot(null);
+      setActiveMember((data as Member).id);
+      setTargetSlot(null);
+      setRecentPicks((current) => [mon, ...current.filter((entry) => entry.id !== mon.id)].slice(0, 8));
+      if (members.length + 1 >= 6) {
+        setSearchOpen(false);
+        setMessage(`${formatIdentifier(mon.name)} added. Your team is full.`);
+      }
+      return null;
     } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : "Could not add Pokémon.");
-    } finally { setSaving(false); }
+      return errorMessage(saveError, "Could not add Pokémon.");
+    }
   }
 
   async function removeMember(member: Member) {
     if (!supabase) return;
     if (!window.confirm(`Remove ${formatIdentifier(pokemon[member.pokemon_id]?.name ?? "Pokémon")} from this team?`)) return;
+    const pending = pendingSaves.current.get(member.id);
+    if (pending !== undefined) {
+      window.clearTimeout(pending);
+      pendingSaves.current.delete(member.id);
+    }
     const { error: deleteError } = await supabase.from("team_member").delete().eq("id", member.id);
     if (deleteError) { setError(deleteError.message); return; }
     setMembers((current) => current.filter((entry) => entry.id !== member.id));
-    if (activeMember === member.id) setActiveMember(members.find((entry) => entry.id !== member.id)?.id ?? null);
+    if (activeMember === member.id) {
+      setActiveMember(members.find((entry) => entry.id !== member.id)?.id ?? null);
+      setEditorOpen(false);
+    }
+    setSaveState({ status: "idle" });
   }
 
   async function moveMember(member: Member, destinationSlot: number) {
@@ -449,36 +575,29 @@ export default function TeamBuilderPage() {
   function selectOpenSlot(slot: number) {
     setTargetSlot(slot);
     setError(null);
-    pokemonSearchRef.current?.focus();
+    setSearchOpen(true);
   }
 
-  async function saveMember(member: Member) {
+  async function setMemberMove(member: Member, slot: number, moveId: number | null) {
     if (!supabase) return;
-    const { id, moves: _moves, ...values } = member;
-    const { error: updateError } = await supabase.from("team_member").update(values).eq("id", id);
-    if (updateError) setError(updateError.message);
-  }
-
-  function editMember(id: number, patch: Partial<Member>) {
-    setMembers((current) => current.map((member) => member.id === id ? { ...member, ...patch } : member));
-  }
-
-  async function setMemberMove(member: Member, slot: number, moveId: number) {
-    if (!supabase) return;
-    const next = [...member.moves];
-    next[slot] = moveId || null;
-    if (moveId) {
-      const { error: moveError } = await supabase.from("team_member_move")
-        .upsert({ team_member_id: member.id, slot: slot + 1, move_id: moveId });
-      if (moveError) { setError(moveError.message); return; }
-      const selected = learnableMoves.find((move) => move.id === moveId);
+    setMoveErrors((current) => ({ ...current, [slot]: undefined }));
+    const selected = moveId ? learnableMoves.find((move) => move.id === moveId) : undefined;
+    const attempt = () => void setMemberMove(member, slot, moveId);
+    await runSave(async () => {
+      if (moveId) {
+        const { error: moveError } = await supabase!.from("team_member_move")
+          .upsert({ team_member_id: member.id, slot: slot + 1, move_id: moveId });
+        if (moveError) throw moveError;
+      } else {
+        const { error: deleteError } = await supabase!.from("team_member_move")
+          .delete().eq("team_member_id", member.id).eq("slot", slot + 1);
+        if (deleteError) throw deleteError;
+      }
       if (selected) setMoves((current) => ({ ...current, [selected.id]: selected }));
-    } else {
-      const { error: deleteError } = await supabase.from("team_member_move")
-        .delete().eq("team_member_id", member.id).eq("slot", slot + 1);
-      if (deleteError) { setError(deleteError.message); return; }
-    }
-    editMember(member.id, { moves: next });
+      setMembers((current) => current.map((entry) => entry.id === member.id
+        ? { ...entry, moves: entry.moves.map((id, index) => index === slot ? moveId : id) }
+        : entry));
+    }, attempt, (text) => setMoveErrors((current) => ({ ...current, [slot]: `Couldn’t save this move: ${text}` })));
   }
 
   async function changeGeneration(generation: number) {
@@ -694,9 +813,9 @@ export default function TeamBuilderPage() {
                     }}>
                     <span className="slot-number">0{index + 1}</span>
                     <button className="roster-slot-select" type="button"
-                      aria-label={member ? `Edit ${member.nickname || formatIdentifier(mon?.name ?? "Pokémon")}, slot ${index + 1}` : `Open team slot ${index + 1}`}
-                      aria-pressed={member ? member.id === activeMember : undefined}
-                      onClick={() => member ? setActiveMember(member.id) : selectOpenSlot(index + 1)}>
+                      aria-haspopup="dialog"
+                      aria-label={member ? `Edit ${member.nickname || formatIdentifier(mon?.name ?? "Pokémon")}, slot ${index + 1}` : `Add a Pokémon to slot ${index + 1}`}
+                      onClick={() => member ? openEditor(member.id) : selectOpenSlot(index + 1)}>
                       {member && mon ? <>
                         {mon.sprite_url && <img alt="" src={mon.sprite_url} />}
                         <h3>{member.nickname || formatIdentifier(mon.name)}</h3>
@@ -706,101 +825,12 @@ export default function TeamBuilderPage() {
                   </article>;
                 })}
               </div>
-              {members.length < 6 && <div className="add-pokemon">
-                <h3>Add a Pokémon{targetSlot !== null ? ` to slot ${targetSlot}` : ""}</h3>
-                <form className="search-row" onSubmit={searchPokemon}>
-                  <input aria-label="Search Pokémon" onChange={(event) => setPokemonSearch(event.target.value)}
-                    ref={pokemonSearchRef}
-                    placeholder="Search by name" value={pokemonSearch} />
-                  <button className="button secondary" type="submit">Find</button>
-                </form>
-                {pokemonResults.length > 0 && <div className="pokemon-results">{pokemonResults.map((mon) =>
-                  <button className="pokemon-result" disabled={saving} key={mon.id} onClick={() => void addPokemon(mon)}>
-                    {mon.sprite_url && <img alt="" src={mon.sprite_url} />}
-                    <span>{formatIdentifier(mon.name)}{mon.form_name && <small>{formatIdentifier(mon.form_name)} form</small>}</span>
-                    <span className="result-number">#{mon.dex_number}</span>
-                  </button>)}</div>}
-              </div>}
-              {selectedMember && selectedPokemon && <section className="member-editor" aria-label={`${selectedPokemon.name} set editor`}>
-                <div className="editor-title">
-                  <div><p className="eyebrow">Set editor · slot {selectedMember.slot}</p>
-                    <h3>{selectedMember.nickname || formatIdentifier(selectedPokemon.name)}</h3></div>
-                  <div className="editor-actions">
-                    <Link className="button secondary" to={`/pokedex/${selectedPokemon.id}`}>Pokédex entry</Link>
-                    <label className="move-slot-control">Move / swap
-                      <select aria-label="Move Pokémon to slot" disabled={saving} onChange={(event) => {
-                        if (event.target.value) void moveMember(selectedMember, Number(event.target.value));
-                      }} value="">
-                        <option value="">Choose slot</option>
-                        {Array.from({ length: 6 }, (_, index) => index + 1).filter((slot) => slot !== selectedMember.slot).map((slot) => {
-                          const occupied = members.some((member) => member.slot === slot);
-                          return <option key={slot} value={slot}>Slot {slot}{occupied ? " (swap)" : " (open)"}</option>;
-                        })}
-                      </select>
-                    </label>
-                    <button className="text-button" onClick={() => void removeMember(selectedMember)} type="button">Remove</button>
-                  </div>
-                </div>
-                <div className="editor-fields">
-                  <label>Nickname<input maxLength={30} onBlur={() => void saveMember(selectedMember)}
-                    onChange={(event) => editMember(selectedMember.id, { nickname: event.target.value || null })}
-                    placeholder={formatIdentifier(selectedPokemon.name)} value={selectedMember.nickname ?? ""} /></label>
-                  <label>Level<input max={100} min={1} onBlur={() => void saveMember(selectedMember)}
-                    onChange={(event) => editMember(selectedMember.id, { level: Math.min(100, Math.max(1, Number(event.target.value) || 1)) })}
-                    type="number" value={selectedMember.level} /></label>
-                  <label>Nature<select value={selectedMember.nature_id ?? ""} onChange={(event) => {
-                    const member = { ...selectedMember, nature_id: event.target.value ? Number(event.target.value) : null };
-                    editMember(member.id, { nature_id: member.nature_id }); void saveMember(member);
-                  }}><option value="">Hardy (neutral)</option>{natures.map((nature) =>
-                    <option key={nature.id} value={nature.id}>{formatIdentifier(nature.name)}</option>)}</select></label>
-                  <label>Ability<select value={selectedMember.ability_id ?? ""} onChange={(event) => {
-                    const member = { ...selectedMember, ability_id: event.target.value ? Number(event.target.value) : null };
-                    editMember(member.id, { ability_id: member.ability_id }); void saveMember(member);
-                  }}><option value="">Choose ability</option>{abilities.filter((ability) => availableAbilityIds.includes(ability.id)).map((ability) =>
-                    <option key={ability.id} value={ability.id}>{formatIdentifier(ability.name)}</option>)}</select></label>
-                  <label>Held item<select value={selectedMember.item_id ?? ""} onChange={(event) => {
-                    const member = { ...selectedMember, item_id: event.target.value ? Number(event.target.value) : null };
-                    editMember(member.id, { item_id: member.item_id }); void saveMember(member);
-                  }}><option value="">No item</option>{items.map((item) =>
-                    <option key={item.id} value={item.id}>{formatIdentifier(item.name)}</option>)}</select></label>
-                </div>
-                <div className="stats-editor">
-                  <div className="stats-editor-heading">
-                    <div>
-                      <h4>Stats at level {selectedMember.level}</h4>
-                      <p>Adjust EVs and IVs to see final stats update instantly.</p>
-                    </div>
-                    <div className="ev-budget">
-                      <div><span>EV budget</span><strong>{STAT_KEYS.reduce((sum, stat) => sum + selectedMember[`ev_${stat}`], 0)}<small> / 510</small></strong></div>
-                      <progress aria-label="Total EVs used" max={510}
-                        value={STAT_KEYS.reduce((sum, stat) => sum + selectedMember[`ev_${stat}`], 0)} />
-                      <span>{510 - STAT_KEYS.reduce((sum, stat) => sum + selectedMember[`ev_${stat}`], 0)} remaining · max 252 per stat</span>
-                    </div>
-                  </div>
-                  <div className="stat-table-scroll">
-                    <table className="stat-table">
-                      <thead><tr><th scope="col">Stat</th><th scope="col">Base</th>
-                        <th scope="col">EVs</th><th scope="col">IVs</th>
-                        <th scope="col">Final</th></tr></thead>
-                      <tbody>{STAT_KEYS.map((stat) => <StatRow key={stat} stat={stat} member={selectedMember}
-                        pokemon={selectedPokemon} onChange={(field, value) => editMember(selectedMember.id, { [field]: value })}
-                        onBlur={() => void saveMember(selectedMember)}
-                        nature={natures.find((nature) => nature.id === selectedMember.nature_id) ?? null} />)}
-                      </tbody>
-                    </table>
-                  </div>
-                  <p className="stat-help">EVs are effort values (0–252 per stat, 510 total). IVs are individual values (0–31).</p>
-                </div>
-                <div className="move-editor"><h4>Moves · learnable in Gen {selectedTeam.generation}</h4>
-                  <div className="move-grid">{Array.from({ length: 4 }, (_, index) =>
-                    <label key={index}>Move {index + 1}<select aria-label={`Move ${index + 1}`}
-                      value={selectedMember.moves[index] ?? ""} onChange={(event) =>
-                        void setMemberMove(selectedMember, index, Number(event.target.value))}>
-                      <option value="">— Empty —</option>{learnableMoves.map((move) =>
-                        <option key={move.id} value={move.id}>{formatIdentifier(move.name)} · {formatIdentifier(move.damage_class)}</option>)}
-                    </select></label>)}</div>
-                </div>
-              </section>}
+              {members.length < 6 && <button className="button secondary add-pokemon-button" onClick={() => {
+                setTargetSlot(null);
+                setError(null);
+                setSearchOpen(true);
+              }} type="button">+ Add a Pokémon</button>}
+              {members.length > 0 && <p className="muted small-copy roster-hint">Tap a Pokémon to edit its set.</p>}
             </> : panel === "analysis" ? <TeamAnalysis analysis={analysis} types={types} members={members}
               pokemon={pokemon} pokemonTypes={pokemonTypes} chart={chart}
               team={selectedTeam} teams={teams} comparisonTeamId={comparisonTeamId}
@@ -826,32 +856,299 @@ export default function TeamBuilderPage() {
             <h2>Your next team starts here</h2><p>Create a team to save your first lineup.</p></div>}
         </section>
       </section>
+
+      <PokemonSearchSheet
+        knownTypes={pokemonTypes}
+        onClose={() => { setSearchOpen(false); setTargetSlot(null); }}
+        onPick={addPokemon}
+        open={searchOpen && selectedTeam !== undefined}
+        openSlots={6 - members.length}
+        recent={recentPicks}
+        slot={targetSlot}
+        types={types}
+      />
+
+      {selectedTeam && (
+        <SetEditorSheet
+          abilityOptions={abilities.filter((ability) => availableAbilityIds.includes(ability.id))}
+          busy={saving}
+          generation={selectedTeam.generation}
+          items={items}
+          learnableMoves={learnableMoves}
+          member={selectedMember}
+          members={members}
+          moveErrors={moveErrors}
+          moves={moves}
+          natures={natures}
+          onChange={(patch, delay) => selectedMember && changeMember(selectedMember.id, patch, delay)}
+          onClose={closeEditor}
+          onMoveToSlot={(slot) => selectedMember && void moveMember(selectedMember, slot)}
+          onRemove={() => selectedMember && void removeMember(selectedMember)}
+          onSelectMember={(id) => { flushAllPending(); setActiveMember(id); }}
+          onSetMove={(slot, moveId) => selectedMember && void setMemberMove(selectedMember, slot, moveId)}
+          onTabChange={setEditorTab}
+          open={editorOpen && Boolean(selectedMember)}
+          pokemon={selectedPokemon}
+          saveState={saveState}
+          tab={editorTab}
+          types={types}
+        />
+      )}
     </main>
   );
 }
 
-function StatRow({ stat, member, pokemon, nature, onChange, onBlur }: {
-  stat: StatKey; member: Member; pokemon: Pokemon; nature: Nature | null;
-  onChange: (field: keyof Member, value: number) => void; onBlur: () => void;
+// ---------------------------------------------------------------------------
+// Set editor: side drawer on desktop, bottom sheet on phones
+// ---------------------------------------------------------------------------
+
+type EditorProps = {
+  open: boolean;
+  onClose: () => void;
+  tab: EditorTab;
+  onTabChange: (tab: EditorTab) => void;
+  member: Member | undefined;
+  pokemon: Pokemon | null | undefined;
+  members: Member[];
+  onSelectMember: (id: number) => void;
+  generation: number;
+  types: Type[];
+  natures: NatureRow[];
+  abilityOptions: Named[];
+  items: Named[];
+  learnableMoves: Move[];
+  moves: Record<number, Move>;
+  saveState: SaveState;
+  moveErrors: Record<number, string | undefined>;
+  busy: boolean;
+  onChange: (patch: Partial<Member>, delay?: number) => void;
+  onSetMove: (slot: number, moveId: number | null) => void;
+  onMoveToSlot: (slot: number) => void;
+  onRemove: () => void;
+};
+
+function SetEditorSheet(props: EditorProps) {
+  const {
+    open, onClose, tab, onTabChange, member, pokemon, members, onSelectMember, generation, types,
+    natures, abilityOptions, items, learnableMoves, moves, saveState, moveErrors, busy,
+    onChange, onSetMove, onMoveToSlot, onRemove,
+  } = props;
+  if (!member || !pokemon) return null;
+
+  const position = members.findIndex((entry) => entry.id === member.id);
+  const previous = members[position - 1];
+  const next = members[position + 1];
+  const nature = natures.find((entry) => entry.id === member.nature_id) ?? null;
+  const name = member.nickname || formatIdentifier(pokemon.name);
+
+  return (
+    <Sheet
+      actions={<>
+        <button aria-label="Previous Pokémon" className="sheet-icon-button" disabled={!previous}
+          onClick={() => previous && onSelectMember(previous.id)} type="button">‹</button>
+        <button aria-label="Next Pokémon" className="sheet-icon-button" disabled={!next}
+          onClick={() => next && onSelectMember(next.id)} type="button">›</button>
+      </>}
+      onClose={onClose}
+      open={open}
+      subtitle={<>Slot {member.slot} · <SaveStatus state={saveState} /></>}
+      title={name}
+      toolbar={
+        <div aria-label="Set sections" className="pd-seg sheet-tabs" role="tablist">
+          {EDITOR_TABS.map((item) => (
+            <button
+              aria-controls={`set-panel-${item.id}`}
+              aria-selected={tab === item.id}
+              className={tab === item.id ? "active" : ""}
+              id={`set-tab-${item.id}`}
+              key={item.id}
+              onClick={() => onTabChange(item.id)}
+              role="tab"
+              type="button"
+            >{item.label}</button>
+          ))}
+        </div>
+      }
+      variant="drawer"
+    >
+      {saveState.status === "error" && !saveState.inline && (
+        <div className="notice error sheet-notice" role="alert">
+          <p>Your last change wasn’t saved: {saveState.message}</p>
+          <button className="button secondary" onClick={saveState.retry} type="button">Try again</button>
+        </div>
+      )}
+
+      {tab === "details" && (
+        <div aria-labelledby="set-tab-details" id="set-panel-details" role="tabpanel">
+          <div className="editor-fields">
+            <label>Nickname<input maxLength={30}
+              onChange={(event) => onChange({ nickname: event.target.value || null }, 700)}
+              placeholder={formatIdentifier(pokemon.name)} value={member.nickname ?? ""} /></label>
+            <label>Level<input max={100} min={1}
+              onChange={(event) => onChange({ level: Math.min(100, Math.max(1, Number(event.target.value) || 1)) }, 600)}
+              type="number" value={member.level} /></label>
+            <label>Nature<select value={member.nature_id ?? ""}
+              onChange={(event) => onChange({ nature_id: event.target.value ? Number(event.target.value) : null }, 60)}>
+              <option value="">Hardy (neutral)</option>
+              {natures.map((entry) => <option key={entry.id} value={entry.id}>
+                {formatIdentifier(entry.name)}
+                {entry.increased_stat && entry.decreased_stat
+                  ? ` (+${TEAM_AVERAGE_LABELS[entry.increased_stat as StatKey]} −${TEAM_AVERAGE_LABELS[entry.decreased_stat as StatKey]})`
+                  : " (neutral)"}
+              </option>)}
+            </select></label>
+            <label>Ability<select value={member.ability_id ?? ""}
+              onChange={(event) => onChange({ ability_id: event.target.value ? Number(event.target.value) : null }, 60)}>
+              <option value="">Choose ability</option>
+              {abilityOptions.map((ability) => <option key={ability.id} value={ability.id}>{formatIdentifier(ability.name)}</option>)}
+            </select></label>
+            <label>Held item<select value={member.item_id ?? ""}
+              onChange={(event) => onChange({ item_id: event.target.value ? Number(event.target.value) : null }, 60)}>
+              <option value="">No item</option>
+              {items.map((item) => <option key={item.id} value={item.id}>{formatIdentifier(item.name)}</option>)}
+            </select></label>
+          </div>
+          <div className="slot-actions">
+            <Link className="button secondary" to={`/pokedex/${pokemon.id}`}>Pokédex entry</Link>
+            <label className="move-slot-control">Move / swap
+              <select aria-label="Move Pokémon to slot" disabled={busy} onChange={(event) => {
+                if (event.target.value) onMoveToSlot(Number(event.target.value));
+              }} value="">
+                <option value="">Choose slot</option>
+                {Array.from({ length: 6 }, (_, index) => index + 1).filter((slot) => slot !== member.slot).map((slot) => {
+                  const occupied = members.some((entry) => entry.slot === slot);
+                  return <option key={slot} value={slot}>Slot {slot}{occupied ? " (swap)" : " (open)"}</option>;
+                })}
+              </select>
+            </label>
+            <button className="button secondary danger-button" onClick={onRemove} type="button">Remove from team</button>
+          </div>
+        </div>
+      )}
+
+      {tab === "stats" && (
+        <div aria-labelledby="set-tab-stats" id="set-panel-stats" role="tabpanel">
+          <StatsPanel member={member} nature={nature} onChange={onChange} pokemon={pokemon} />
+        </div>
+      )}
+
+      {tab === "moves" && (
+        <div aria-labelledby="set-tab-moves" id="set-panel-moves" role="tabpanel">
+          <p className="muted small-copy">Moves {formatIdentifier(pokemon.name)} can learn in Gen {generation}.</p>
+          <div className="move-picker-list">
+            {Array.from({ length: 4 }, (_, index) => {
+              const moveId = member.moves[index];
+              const current = moveId ? moves[moveId] ?? learnableMoves.find((move) => move.id === moveId) ?? null : null;
+              return (
+                <MovePicker
+                  current={current}
+                  error={moveErrors[index]}
+                  generation={generation}
+                  hasValue={Boolean(moveId)}
+                  key={index}
+                  label={`Move ${index + 1}`}
+                  onChange={(id) => onSetMove(index, id)}
+                  options={learnableMoves}
+                  takenIds={member.moves.filter((id, slot): id is number => id !== null && slot !== index)}
+                  types={types}
+                />
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </Sheet>
+  );
+}
+
+function StatsPanel({ member, pokemon, nature, onChange }: {
+  member: Member; pokemon: Pokemon; nature: Nature | null;
+  onChange: (patch: Partial<Member>, delay?: number) => void;
 }) {
-  const evField = `ev_${stat}` as const;
-  const ivField = `iv_${stat}` as const;
   const evs = Object.fromEntries(STAT_KEYS.map((key) => [key, member[`ev_${key}`]])) as StatValues;
   const ivs = Object.fromEntries(STAT_KEYS.map((key) => [key, member[`iv_${key}`]])) as StatValues;
-  const maxEV = Math.min(252, member[evField] + 510 - STAT_KEYS.reduce((sum, key) => sum + member[`ev_${key}`], 0));
-  const finalStats = calculateStats(baseStats(pokemon), member.level, evs, ivs, nature);
-  return <tr>
-    <th className="stat-name" scope="row">{STAT_LABELS[stat]}</th>
-    <td className="stat-base">{baseStats(pokemon)[stat]}</td>
-    <td><input aria-label={`${STAT_LABELS[stat]} EVs`} max={maxEV} min={0} onBlur={onBlur}
-      onChange={(event) => onChange(evField, Math.min(maxEV, Math.max(0, Number(event.target.value) || 0)))}
-      type="number" value={member[evField]} /></td>
-    <td><input aria-label={`${STAT_LABELS[stat]} IVs`} max={31} min={0} onBlur={onBlur}
-      onChange={(event) => onChange(ivField, Math.min(31, Math.max(0, Number(event.target.value) || 0)))}
-      type="number" value={member[ivField]} /></td>
-    <td className="stat-final"><output>{finalStats[stat]}</output></td>
-  </tr>;
+  const total = evTotal(member);
+  const finals = calculateStats(baseStats(pokemon), member.level, evs, ivs, nature);
+
+  function setEv(stat: StatKey, value: number, delay = 350) {
+    const usedElsewhere = total - member[`ev_${stat}`];
+    const next = Math.max(0, Math.min(252, 510 - usedElsewhere, Math.round(value)));
+    onChange({ [`ev_${stat}`]: next } as Partial<Member>, delay);
+  }
+
+  function applyPreset(preset: Partial<StatValues>) {
+    onChange(Object.fromEntries(STAT_KEYS.map((key) => [`ev_${key}`, preset[key] ?? 0])) as Partial<Member>, 100);
+  }
+
+  return (
+    <>
+      <div className="ev-summary">
+        <div className="ev-summary-line">
+          <span>EV budget</span>
+          <strong>{total}<small> / 510</small></strong>
+        </div>
+        <progress aria-label="Total EVs used" max={510} value={total} />
+        <span className="ev-remaining">{510 - total} remaining · max 252 per stat</span>
+      </div>
+      <div aria-label="EV presets" className="ev-presets" role="group">
+        {EV_PRESETS.map((preset) => (
+          <button key={preset.label} onClick={() => applyPreset(preset.evs)} type="button">{preset.label}</button>
+        ))}
+      </div>
+      {STAT_KEYS.map((stat) => {
+        const boosted = nature?.increased_stat === stat;
+        const lowered = nature?.decreased_stat === stat;
+        const percent = Math.min(100, finals[stat] / (member.level * (stat === "hp" ? 7.2 : 4.6)) * 100);
+        return (
+          <div className="ev-row" key={stat}>
+            <div className="ev-row-head">
+              <strong>{STAT_LABELS[stat]}</strong>
+              <span className="ev-base">Base {baseStats(pokemon)[stat]}</span>
+              <output className="ev-final" aria-label={`${STAT_LABELS[stat]} at level ${member.level}`}>
+                {finals[stat]}
+                {boosted && <span aria-label="boosted by nature" className="nature-up"> ▲</span>}
+                {lowered && <span aria-label="lowered by nature" className="nature-down"> ▼</span>}
+              </output>
+            </div>
+            <div aria-hidden="true" className="ev-bar"><i style={{ width: `${percent}%` }} /></div>
+            <div className="ev-controls">
+              <button aria-label={`Decrease ${STAT_LABELS[stat]} EVs by 4`} disabled={member[`ev_${stat}`] === 0}
+                onClick={() => setEv(stat, member[`ev_${stat}`] - 4, 250)} type="button">−</button>
+              <input aria-label={`${STAT_LABELS[stat]} EVs slider`} max={252} min={0}
+                onChange={(event) => setEv(stat, Number(event.target.value))} step={4}
+                type="range" value={member[`ev_${stat}`]} />
+              <button aria-label={`Increase ${STAT_LABELS[stat]} EVs by 4`}
+                disabled={member[`ev_${stat}`] >= 252 || total >= 510}
+                onClick={() => setEv(stat, member[`ev_${stat}`] + 4, 250)} type="button">+</button>
+              <input aria-label={`${STAT_LABELS[stat]} EVs`} inputMode="numeric" max={252} min={0}
+                onChange={(event) => setEv(stat, Number(event.target.value) || 0, 600)}
+                type="number" value={member[`ev_${stat}`]} />
+            </div>
+          </div>
+        );
+      })}
+      <details className="iv-details">
+        <summary>Individual values (IVs)</summary>
+        <div className="iv-grid">
+          {STAT_KEYS.map((stat) => (
+            <label key={stat}>{TEAM_AVERAGE_LABELS[stat]}
+              <input aria-label={`${STAT_LABELS[stat]} IVs`} inputMode="numeric" max={31} min={0}
+                onChange={(event) => onChange({ [`iv_${stat}`]: Math.min(31, Math.max(0, Number(event.target.value) || 0)) } as Partial<Member>, 600)}
+                type="number" value={member[`iv_${stat}`]} /></label>
+          ))}
+        </div>
+        <button className="button secondary" onClick={() => onChange(
+          Object.fromEntries(STAT_KEYS.map((key) => [`iv_${key}`, 31])) as Partial<Member>, 100,
+        )} type="button">Set all to 31</button>
+      </details>
+      <p className="stat-help">EVs are effort values (0–252 per stat, 510 total). IVs are individual values (0–31).</p>
+    </>
+  );
 }
+
+// ---------------------------------------------------------------------------
+// Analysis (unchanged)
+// ---------------------------------------------------------------------------
 
 const ANALYSIS_SECTIONS = [
   { id: "analysis-overview", label: "Overview" },
