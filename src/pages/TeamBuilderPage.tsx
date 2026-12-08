@@ -928,10 +928,15 @@ type EditorProps = {
 };
 
 function SetEditorSheet(props: EditorProps) {
+  // const {
+  //   open, onClose, tab, onTabChange, member, pokemon, members, onSelectMember, generation, types,
+  //   natures, abilityOptions, items, learnableMoves, moves, saveState, moveErrors, busy,
+  //   onChange, onSetMove, onMoveToSlot, onRemove,
+  // } = props;
   const {
     open, onClose, tab, onTabChange, member, pokemon, members, onSelectMember, generation, types,
-    natures, abilityOptions, items, learnableMoves, moves, saveState, moveErrors, busy,
-    onChange, onSetMove, onMoveToSlot, onRemove,
+    natures, abilityOptions, items, learnableMoves, moves, saveState, moveErrors,
+    onChange, onSetMove, onRemove,
   } = props;
   if (!member || !pokemon) return null;
 
