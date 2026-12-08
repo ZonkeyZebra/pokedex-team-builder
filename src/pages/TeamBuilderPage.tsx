@@ -861,16 +861,16 @@ export default function TeamBuilderPage() {
                         {mon.sprite_url && <img alt="" src={mon.sprite_url} />}
                         <h3>{member.nickname || formatIdentifier(mon.name)}</h3>
                         <p>#{String(mon.dex_number).padStart(3, "0")} · Lv. {member.level}</p>
-                      </> : <><span className="slot-plus">+</span><p>Open slot</p></>}
+                      </> : <><span className="slot-plus">+</span></>}
                     </button>
                   </article>;
                 })}
               </div>
-              {members.length < 6 && <button className="button secondary add-pokemon-button" onClick={() => {
+              {/* {members.length < 6 && <button className="button secondary add-pokemon-button" onClick={() => {
                 setTargetSlot(null);
                 setError(null);
                 setSearchOpen(true);
-              }} type="button">+ Add a Pokémon</button>}
+              }} type="button">+ Add a Pokémon</button>} */}
               {members.length > 0 && <p className="muted small-copy roster-hint">Tap a Pokémon to edit its set.</p>}
             </> : panel === "analysis" ? <TeamAnalysis analysis={analysis} types={types} members={members}
               pokemon={pokemon} pokemonTypes={pokemonTypes} chart={chart}
