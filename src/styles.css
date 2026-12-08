@@ -4953,16 +4953,37 @@ a.pd-evo-card:hover {
 
 .iv-details {
   margin-top: 8px;
+  margin-bottom: 24px;
 }
 
 .iv-details summary {
   display: flex;
   align-items: center;
   min-height: 44px;
+  list-style: none;
   color: var(--ink-soft);
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
+}
+
+.iv-details summary::-webkit-details-marker {
+  display: none;
+}
+
+.iv-details summary::after {
+  width: 8px;
+  height: 8px;
+  margin-left: auto;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  content: "";
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform 160ms ease;
+}
+
+.iv-details[open] summary::after {
+  transform: translateY(2px) rotate(225deg);
 }
 
 .iv-grid {
@@ -4978,6 +4999,13 @@ a.pd-evo-card:hover {
   color: var(--muted);
   font-size: 11px;
   font-weight: 600;
+}
+
+.button-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
 }
 
 .sheet .stat-help {
@@ -5225,4 +5253,182 @@ a.pd-evo-card:hover {
       animation: sheet-from-bottom .22s ease-out;
     }
   }
+}
+
+/* ---------- Team sidebar ---------- */
+.team-sidebar-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.team-sidebar-heading h2 {
+  margin: 0;
+}
+
+.compact-button {
+  min-height: 32px;
+  padding: 6px 12px;
+}
+
+.team-list-item {
+  position: relative;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+
+.team-list-item.selected {
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.team-list-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.team-gen-badge {
+  flex: none;
+  padding: 2px 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 99px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.team-list-item.selected .team-gen-badge {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.create-team-form {
+  margin-top: 4px;
+}
+
+/* ---------- Team header ---------- */
+.roster-title {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.team-menu {
+  position: relative;
+}
+
+.team-menu-button {
+  width: 36px;
+  height: 36px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink-soft);
+  font-size: 20px;
+  line-height: 1;
+}
+
+.team-menu-button:hover,
+.team-menu-button[aria-expanded="true"] {
+  border-color: var(--line-strong);
+  background: var(--panel-2);
+  color: var(--ink);
+}
+
+.team-menu-list {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 41;
+  display: grid;
+  min-width: 160px;
+  padding: 4px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--panel-2);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, .45);
+}
+
+.team-menu-list button {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.team-menu-list button:hover {
+  background: var(--panel);
+}
+
+.team-menu-list .danger-text {
+  color: var(--error-ink);
+}
+
+.slot-pips {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.slot-pips i {
+  width: 10px;
+  height: 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+}
+
+.slot-pips i.filled {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.slot-pips span {
+  margin-left: 6px;
+}
+
+.generation-control {
+  flex: none;
+  grid-auto-flow: column;
+  align-items: center;
+  gap: 10px;
+}
+
+/* ---------- Segmented team tabs at every screen size ---------- */
+.team-tabs {
+  flex-wrap: nowrap;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--bg);
+}
+
+.team-tabs button {
+  min-width: 0;
+  min-height: 40px;
+  flex: 1;
+  padding: 0 10px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.team-tabs button.active {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.team-tabs button:hover:not(.active) {
+  background: var(--panel-2);
+  color: var(--ink);
 }

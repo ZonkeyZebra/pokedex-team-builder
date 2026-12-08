@@ -732,18 +732,21 @@ export default function TeamBuilderPage() {
   const analysis = useMemo(() => analyzeTeam(analysisMembers, types.map((type) => type.id), chart),
     [analysisMembers, types, chart]);
 
+  const [creatingTeam, setCreatingTeam] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+
   return (
     <main className="page">
       <section className="page-heading">
         <div>
           <h1>Team builder</h1>
         </div>
-        <span className="count-pill">{members.length} / 6 slots</span>
+        {/* <span className="count-pill">{members.length} / 6 slots</span> */}
       </section>
       {error && <DismissibleNotice kind="error" onDismiss={() => setError(null)} role="alert">{error}</DismissibleNotice>}
       {message && <DismissibleNotice kind="success" onDismiss={() => setMessage(null)} role="status">{message}</DismissibleNotice>}
       <section className="team-workspace">
-        <aside className="team-sidebar">
+        {/* <aside className="team-sidebar">
           <h2>Your teams</h2>
           {loading ? <p className="muted">Loading teams…</p> : teams.length === 0
             ? <p className="muted small-copy">No teams yet. Give your first lineup a name.</p>
@@ -760,10 +763,37 @@ export default function TeamBuilderPage() {
               placeholder="e.g. Kanto favorites" required value={teamName} />
             <button className="button primary full" disabled={saving} type="submit">Create team</button>
           </form>
+        </aside> */}
+        <aside className="team-sidebar">
+          <div className="team-sidebar-heading">
+            <h2>Your teams</h2>
+            <button aria-expanded={creatingTeam} className="button secondary compact-button"
+              onClick={() => setCreatingTeam((open) => !open)} type="button">
+              {creatingTeam ? "Cancel" : "+ New"}
+            </button>
+          </div>
+          {loading ? <p className="muted">Loading teams…</p> : teams.length === 0
+            ? <p className="muted small-copy">No teams yet. Give your first lineup a name.</p>
+            : <div className="team-list">{teams.map((team) => (
+              <button aria-pressed={teamId === team.id}
+                className={`team-list-item${teamId === team.id ? " selected" : ""}`} key={team.id}
+                onClick={() => { setError(null); setTeamId(team.id); }} type="button">
+                <span className="team-list-name">{team.name}</span>
+                <span className="team-gen-badge">Gen {team.generation}</span>
+              </button>
+            ))}</div>}
+          {(creatingTeam || (!loading && teams.length === 0)) && (
+            <form className="create-team-form" onSubmit={createTeam}>
+              <label className="visually-hidden" htmlFor="team-name">Team name</label>
+              <input autoFocus id="team-name" maxLength={60} onChange={(event) => setTeamName(event.target.value)}
+                placeholder="e.g. Kanto favorites" required value={teamName} />
+              <button className="button primary full" disabled={saving} type="submit">Create team</button>
+            </form>
+          )}
         </aside>
         <section className="roster-panel">
           {selectedTeam ? <>
-            <div className="roster-heading">
+            {/* <div className="roster-heading">
               <div>
                 <p className="eyebrow">Generation {selectedTeam.generation}</p>
                 {renamingTeam ? <form className="rename-team-form" onSubmit={(event) => void renameTeam(event)}>
@@ -781,6 +811,49 @@ export default function TeamBuilderPage() {
                 </div>}
               </div>
               <label className="generation-control">Move generation
+                <select aria-label="Move generation" value={selectedTeam.generation}
+                  onChange={(event) => void changeGeneration(Number(event.target.value))}>
+                  {GENERATIONS.map((generation) => <option key={generation} value={generation}>Gen {generation}</option>)}
+                </select>
+              </label>
+            </div> */}
+            <div className="roster-heading">
+              <div className="roster-title">
+                {renamingTeam ? <form className="rename-team-form" onSubmit={(event) => void renameTeam(event)}>
+                  <input aria-label="Team name" autoFocus maxLength={60}
+                    onChange={(event) => setEditedTeamName(event.target.value)} required value={editedTeamName} />
+                  <button className="button primary" disabled={saving} type="submit">Save</button>
+                  <button className="button secondary" disabled={saving} onClick={() => setRenamingTeam(false)} type="button">Cancel</button>
+                </form> : <>
+                  <div className="team-name-row">
+                    <h2>{selectedTeam.name}</h2>
+                    <div className="team-menu">
+                      <button aria-expanded={menuOpen} aria-haspopup="menu" aria-label="Team options"
+                        className="team-menu-button" onClick={() => setMenuOpen((open) => !open)}
+                        onKeyDown={(event) => event.key === "Escape" && setMenuOpen(false)} type="button">⋯</button>
+                      {menuOpen && <>
+                        <div className="mp-backdrop" onClick={() => setMenuOpen(false)} />
+                        <div className="team-menu-list" role="menu">
+                          <button role="menuitem" type="button" onClick={() => {
+                            setMenuOpen(false);
+                            setEditedTeamName(selectedTeam.name);
+                            setRenamingTeam(true);
+                          }}>Rename</button>
+                          <button className="danger-text" role="menuitem" type="button" onClick={() => {
+                            setMenuOpen(false);
+                            void deleteTeam();
+                          }}>Delete team</button>
+                        </div>
+                      </>}
+                    </div>
+                  </div>
+                  <div className="slot-pips" role="img" aria-label={`${members.length} of 6 slots filled`}>
+                    {Array.from({ length: 6 }, (_, index) => <i className={index < members.length ? "filled" : ""} key={index} />)}
+                    <span>{members.length} / 6</span>
+                  </div>
+                </>}
+              </div>
+              <label className="generation-control">Moves from
                 <select aria-label="Move generation" value={selectedTeam.generation}
                   onChange={(event) => void changeGeneration(Number(event.target.value))}>
                   {GENERATIONS.map((generation) => <option key={generation} value={generation}>Gen {generation}</option>)}
@@ -1077,6 +1150,25 @@ function StatsPanel({ member, pokemon, nature, onChange }: {
 
   return (
     <>
+      <details className="iv-details">
+        <summary>Individual values (IVs)</summary>
+        <div className="iv-grid">
+          {STAT_KEYS.map((stat) => (
+            <label key={stat}>{TEAM_AVERAGE_LABELS[stat]}
+              <input aria-label={`${STAT_LABELS[stat]} IVs`} inputMode="numeric" max={31} min={0}
+                onChange={(event) => onChange({ [`iv_${stat}`]: Math.min(31, Math.max(0, Number(event.target.value) || 0)) } as Partial<Member>, 600)}
+                type="number" value={member[`iv_${stat}`]} /></label>
+          ))}
+        </div>
+        <div className="button-actions">
+          <button className="button secondary" onClick={() => onChange(
+            Object.fromEntries(STAT_KEYS.map((key) => [`iv_${key}`, 31])) as Partial<Member>, 100,
+          )} type="button">Set all to 31</button>
+          <button className="button secondary" onClick={() => onChange(
+            Object.fromEntries(STAT_KEYS.map((key) => [`iv_${key}`, 0])) as Partial<Member>, 100,
+          )} type="button">Set all to 0</button>
+        </div>
+      </details>
       <div className="ev-summary">
         <div className="ev-summary-line">
           <span>EV budget</span>
@@ -1122,21 +1214,6 @@ function StatsPanel({ member, pokemon, nature, onChange }: {
           </div>
         );
       })}
-      <details className="iv-details">
-        <summary>Individual values (IVs)</summary>
-        <div className="iv-grid">
-          {STAT_KEYS.map((stat) => (
-            <label key={stat}>{TEAM_AVERAGE_LABELS[stat]}
-              <input aria-label={`${STAT_LABELS[stat]} IVs`} inputMode="numeric" max={31} min={0}
-                onChange={(event) => onChange({ [`iv_${stat}`]: Math.min(31, Math.max(0, Number(event.target.value) || 0)) } as Partial<Member>, 600)}
-                type="number" value={member[`iv_${stat}`]} /></label>
-          ))}
-        </div>
-        <button className="button secondary" onClick={() => onChange(
-          Object.fromEntries(STAT_KEYS.map((key) => [`iv_${key}`, 31])) as Partial<Member>, 100,
-        )} type="button">Set all to 31</button>
-      </details>
-      <p className="stat-help">EVs are effort values (0–252 per stat, 510 total). IVs are individual values (0–31).</p>
     </>
   );
 }

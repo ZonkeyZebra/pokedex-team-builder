@@ -9,9 +9,9 @@
 | 11/23/26 | Finally got all the alternate forms of pokemon detail pages adequately accurate. Expanded the team builder functionality as well. | 2.5 |
 | 11/30/26 | Updated fonts and page text. Improved layout and visualizations of the team builder analysis pages. There is still a current issue with the navbar on mobile that will need fixing for that section. Made improvements to the matchup tools and added icons in the app. | 4.5 |
 | 12/3/26 | Made improvements to mobile design for the team builder. | 1 |
-| 12/7/26 | Presented on progress in class and improved the team builder UI with some drawers. I also added a way to add favorite pokemon and a way to dismiss notifications. | 3 |
+| 12/7/26 | Presented on progress in class and improved the team builder UI with some drawers. I also added a way to add favorite pokemon and a way to dismiss notifications. Made some more updates to the team builder to improve the UI and user experience. | 5 |
 
 
 |           |    |
 |---------- | -- |
-| **Total** | 20 |
+| **Total** | 22 |
