@@ -716,21 +716,21 @@ export default function PokemonDetailPage() {
                 <p className="detail-dex">#{String(pokemon.dex_number).padStart(4, "0")}</p>
                 <h1>{formatIdentifier(pokemon.name)}</h1>
                 {pokemon.form_name && <p className="detail-form">{formatIdentifier(pokemon.form_name)} form</p>}
-                <button
-                  aria-pressed={isFavorite(pokemon.id)}
-                  className="button secondary favorite-detail-toggle"
-                  onClick={() => toggleFavorite(pokemon.id)}
-                  type="button"
-                >
-                  {isFavorite(pokemon.id) ? "★ Remove from favorites" : "☆ Add to favorites"}
-                </button>
+
                 <div className="detail-type-badges">
                   {detail.types.map((type) => (
                     <span className={`type-badge type-${type.name}`} key={type.id}>{formatIdentifier(type.name)}</span>
                   ))}
                 </div>
               </header>
-
+              <button
+                aria-pressed={isFavorite(pokemon.id)}
+                className="button secondary favorite-detail-toggle"
+                onClick={() => toggleFavorite(pokemon.id)}
+                type="button"
+              >
+                {isFavorite(pokemon.id) ? "★ Remove from favorites" : "☆ Add to favorites"}
+              </button>
               <div aria-label="Pokémon sections" className="pd-tabs" onKeyDown={handleTabKeys} role="tablist">
                 {TABS.map((item) => (
                   <button
