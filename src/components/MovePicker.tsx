@@ -11,6 +11,7 @@ export type PickerMove = {
   damage_class: string;
   power: number | null;
   accuracy?: number | null;
+  learnMethods?: string[];
 };
 
 type Props = {
@@ -37,6 +38,7 @@ export default function MovePicker({
   const [query, setQuery] = useState("");
   const [typeFilter, setTypeFilter] = useState("");
   const [classFilter, setClassFilter] = useState("");
+  const [learnMethodFilter, setLearnMethodFilterValue] = useState("");
   const isPhone = useMediaQuery(PHONE_QUERY);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -45,6 +47,7 @@ export default function MovePicker({
     setQuery("");
     setTypeFilter("");
     setClassFilter("");
+    setLearnMethodFilterValue("");
     // On phones the keyboard would cover most of the list, so only focus search on larger screens.
     if (!isPhone) inputRef.current?.focus();
   }, [open, isPhone]);
@@ -56,14 +59,19 @@ export default function MovePicker({
     return options.filter((move) =>
       (!term || normalize(move.name).includes(term))
       && (!typeFilter || move.type_id === Number(typeFilter))
-      && (!classFilter || move.damage_class === classFilter));
-  }, [options, query, typeFilter, classFilter]);
+      && (!classFilter || move.damage_class === classFilter)
+      && (!learnMethodFilter || move.learnMethods?.includes(learnMethodFilter) === true));
+  }, [options, query, typeFilter, classFilter, learnMethodFilter]);
 
-  const filtered = query.trim() !== "" || typeFilter !== "" || classFilter !== "";
+  const filtered = query.trim() !== "" || typeFilter !== "" || classFilter !== "" || learnMethodFilter !== "";
 
   function choose(moveId: number | null) {
     onChange(moveId);
     setOpen(false);
+  }
+
+  function setLearnMethodFilter(value: string): void {
+    setLearnMethodFilterValue(value);
   }
 
   return (
@@ -75,8 +83,17 @@ export default function MovePicker({
         type="button"
       >
         <span className="move-trigger-label">{label}</span>
-        <span className="move-trigger-name">
-          {current ? formatIdentifier(current.name) : hasValue ? "Loading…" : "Choose a move"}
+        <span className="move-trigger-info">
+          <span className="move-trigger-name">
+            {current ? formatIdentifier(current.name) : hasValue ? "Loading…" : "Choose a move"}
+          </span>
+          {current && (
+            <span className="move-trigger-details">
+              <span>Power: {current.power ?? "—"}</span>
+              <span>Accuracy: {current.accuracy == null ? "—" : `${current.accuracy}%`}</span>
+              <span>{formatIdentifier(current.damage_class)}</span>
+            </span>
+          )}
         </span>
         {current && (
           <span className={`type-badge compact type-${typeName(current.type_id)}`}>
@@ -127,6 +144,16 @@ export default function MovePicker({
                   <option value="status">Status</option>
                 </select>
               </label>
+              <label>
+                <span className="visually-hidden">Learn Method</span>
+                <select className="picker-select" onChange={(event) => setLearnMethodFilter(event.target.value)} value={learnMethodFilter}>
+                  <option value="">All methods</option>
+                  <option value="level-up">Level Up</option>
+                  <option value="egg">Egg</option>
+                  <option value="tutor">Tutor</option>
+                  <option value="machine">TM</option>
+                </select>
+              </label>
             </div>
           </div>
         }
@@ -138,7 +165,7 @@ export default function MovePicker({
           <div className="sheet-empty">
             <p>No moves match these filters.</p>
             {filtered && (
-              <button className="button secondary" onClick={() => { setQuery(""); setTypeFilter(""); setClassFilter(""); }} type="button">
+              <button className="button secondary" onClick={() => { setQuery(""); setTypeFilter(""); setClassFilter(""); setLearnMethodFilterValue(""); }} type="button">
                 Clear filters
               </button>
             )}

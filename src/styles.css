@@ -5020,12 +5020,14 @@ a.pd-evo-card:hover {
 }
 
 .move-trigger {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
-  gap: 10px;
+  column-gap: 12px;
+  row-gap: 3px;
   width: 100%;
-  min-height: 56px;
-  padding: 8px 12px;
+  min-height: 72px;
+  padding: 10px 14px;
   border: 1px solid var(--line-strong);
   border-radius: 8px;
   background: var(--bg);
@@ -5038,15 +5040,21 @@ a.pd-evo-card:hover {
 }
 
 .move-trigger-label {
-  min-width: 48px;
+  grid-column: 1;
+  grid-row: 1;
   color: var(--muted);
   font-size: 11px;
   font-weight: 600;
 }
 
-.move-trigger-name {
+.move-trigger-info {
+  grid-column: 1;
+  grid-row: 2;
   min-width: 0;
-  flex: 1;
+}
+
+.move-trigger-name {
+  display: block;
   overflow: hidden;
   font-size: 14px;
   font-weight: 600;
@@ -5054,12 +5062,28 @@ a.pd-evo-card:hover {
   white-space: nowrap;
 }
 
+.move-trigger-details {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
 .move-trigger.empty .move-trigger-name {
   color: var(--muted);
   font-weight: 500;
 }
 
+.move-trigger > .type-badge {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+
 .move-trigger-chevron {
+  grid-column: 3;
+  grid-row: 1 / span 2;
   color: var(--muted);
   font-size: 20px;
 }

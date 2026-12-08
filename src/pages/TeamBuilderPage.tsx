@@ -276,16 +276,26 @@ export default function TeamBuilderPage() {
     let active = true;
     async function loadMoves() {
       const { data: learnset, error: learnsetError } = await supabase!
-        .from("pokemon_move").select("move_id").eq("pokemon_id", selectedMember!.pokemon_id)
+        .from("pokemon_move").select("move_id,learn_method").eq("pokemon_id", selectedMember!.pokemon_id)
         .eq("generation", selectedTeam!.generation);
       if (learnsetError) { if (active) setError(learnsetError.message); return; }
-      const ids = [...new Set((learnset ?? []).map((row) => (row as { move_id: number }).move_id))];
+      const learnsetRows = (learnset ?? []) as Array<{ move_id: number; learn_method: string }>;
+      const methodsByMove = new Map<number, string[]>();
+      for (const row of learnsetRows) {
+        const methods = methodsByMove.get(row.move_id) ?? [];
+        if (!methods.includes(row.learn_method)) methods.push(row.learn_method);
+        methodsByMove.set(row.move_id, methods);
+      }
+      const ids = [...methodsByMove.keys()];
       if (!ids.length) { if (active) setLearnableMoves([]); return; }
       const { data, error: movesError } = await supabase!.from("move")
         .select("id,name,type_id,damage_class,power,accuracy").in("id", ids).order("name");
       if (!active) return;
       if (movesError) setError(movesError.message);
-      else setLearnableMoves((data ?? []) as Move[]);
+      else setLearnableMoves(((data ?? []) as Move[]).map((move) => ({
+        ...move,
+        learnMethods: methodsByMove.get(move.id) ?? [],
+      })));
     }
     void loadMoves();
     return () => { active = false; };
@@ -689,7 +699,7 @@ export default function TeamBuilderPage() {
           .eq("pokemon_id", mon.id).eq("generation", selectedTeam?.generation);
         if (learnError) throw learnError;
         const learnableIds = (learnset ?? []).map((row) => (row as { move_id: number }).move_id);
-        const { data: candidates, error: moveError } = await supabase.from("move").select("id,name,type_id,damage_class,power").in("id", learnableIds);
+        const { data: candidates, error: moveError } = await supabase.from("move").select("id,name,type_id,damage_class,power,accuracy").in("id", learnableIds);
         if (moveError) throw moveError;
         const normalized = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, "");
         const byName = new Map(((candidates ?? []) as Move[]).map((move) => [normalized(move.name), move]));
@@ -741,29 +751,10 @@ export default function TeamBuilderPage() {
         <div>
           <h1>Team builder</h1>
         </div>
-        {/* <span className="count-pill">{members.length} / 6 slots</span> */}
       </section>
       {error && <DismissibleNotice kind="error" onDismiss={() => setError(null)} role="alert">{error}</DismissibleNotice>}
       {message && <DismissibleNotice kind="success" onDismiss={() => setMessage(null)} role="status">{message}</DismissibleNotice>}
       <section className="team-workspace">
-        {/* <aside className="team-sidebar">
-          <h2>Your teams</h2>
-          {loading ? <p className="muted">Loading teams…</p> : teams.length === 0
-            ? <p className="muted small-copy">No teams yet. Give your first lineup a name.</p>
-            : <div className="team-list">{teams.map((team) => (
-              <button aria-pressed={teamId === team.id}
-                className={`team-list-item${teamId === team.id ? " selected" : ""}`} key={team.id}
-                onClick={() => { setError(null); setTeamId(team.id); }}>
-                <span>{team.name}</span><span aria-hidden="true">→</span>
-              </button>
-            ))}</div>}
-          <form className="create-team-form" onSubmit={createTeam}>
-            <label htmlFor="team-name">Start a new team</label>
-            <input id="team-name" maxLength={60} onChange={(event) => setTeamName(event.target.value)}
-              placeholder="e.g. Kanto favorites" required value={teamName} />
-            <button className="button primary full" disabled={saving} type="submit">Create team</button>
-          </form>
-        </aside> */}
         <aside className="team-sidebar">
           <div className="team-sidebar-heading">
             <h2>Your teams</h2>
@@ -793,30 +784,6 @@ export default function TeamBuilderPage() {
         </aside>
         <section className="roster-panel">
           {selectedTeam ? <>
-            {/* <div className="roster-heading">
-              <div>
-                <p className="eyebrow">Generation {selectedTeam.generation}</p>
-                {renamingTeam ? <form className="rename-team-form" onSubmit={(event) => void renameTeam(event)}>
-                  <input aria-label="Team name" autoFocus maxLength={60}
-                    onChange={(event) => setEditedTeamName(event.target.value)} required value={editedTeamName} />
-                  <button className="button primary" disabled={saving} type="submit">Save</button>
-                  <button className="button secondary" disabled={saving} onClick={() => setRenamingTeam(false)} type="button">Cancel</button>
-                </form> : <div className="team-name-row">
-                  <h2>{selectedTeam.name}</h2>
-                  <button className="text-button" disabled={saving} onClick={() => {
-                    setEditedTeamName(selectedTeam.name);
-                    setRenamingTeam(true);
-                  }} type="button">Rename</button>
-                  <button className="text-button danger-text" disabled={saving} onClick={() => void deleteTeam()} type="button">Delete</button>
-                </div>}
-              </div>
-              <label className="generation-control">Move generation
-                <select aria-label="Move generation" value={selectedTeam.generation}
-                  onChange={(event) => void changeGeneration(Number(event.target.value))}>
-                  {GENERATIONS.map((generation) => <option key={generation} value={generation}>Gen {generation}</option>)}
-                </select>
-              </label>
-            </div> */}
             <div className="roster-heading">
               <div className="roster-title">
                 {renamingTeam ? <form className="rename-team-form" onSubmit={(event) => void renameTeam(event)}>
@@ -1219,7 +1186,7 @@ function StatsPanel({ member, pokemon, nature, onChange }: {
 }
 
 // ---------------------------------------------------------------------------
-// Analysis (unchanged)
+// Analysis
 // ---------------------------------------------------------------------------
 
 const ANALYSIS_SECTIONS = [
