@@ -1010,7 +1010,7 @@ function SetEditorSheet(props: EditorProps) {
           </div>
           <div className="slot-actions">
             <Link className="button secondary" to={`/pokedex/${pokemon.id}`}>Pokédex entry</Link>
-            <label className="move-slot-control">Move / swap
+            {/* <label className="move-slot-control">Move / swap
               <select aria-label="Move Pokémon to slot" disabled={busy} onChange={(event) => {
                 if (event.target.value) onMoveToSlot(Number(event.target.value));
               }} value="">
@@ -1020,7 +1020,7 @@ function SetEditorSheet(props: EditorProps) {
                   return <option key={slot} value={slot}>Slot {slot}{occupied ? " (swap)" : " (open)"}</option>;
                 })}
               </select>
-            </label>
+            </label> */}
             <button className="button secondary danger-button" onClick={onRemove} type="button">Remove from team</button>
           </div>
         </div>
