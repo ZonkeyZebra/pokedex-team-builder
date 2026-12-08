@@ -2,12 +2,14 @@ import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../lib/auth";
 import { supabase } from "../lib/supabase";
+import DismissibleNotice from "../components/DismissibleNotice";
 
 export default function ResetPasswordPage() {
   const { session, loading: sessionLoading } = useAuth();
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [updated, setUpdated] = useState(false);
+  const [successNoticeVisible, setSuccessNoticeVisible] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -52,7 +54,9 @@ export default function ResetPasswordPage() {
           <p className="muted">Verifying your reset link…</p>
         ) : updated ? (
           <>
-            <p className="notice success" role="status">Your password has been updated.</p>
+            {successNoticeVisible && <DismissibleNotice kind="success" onDismiss={() => setSuccessNoticeVisible(false)} role="status">
+              Your password has been updated.
+            </DismissibleNotice>}
             <Link className="button primary full button-link" to="/home">Continue to the app</Link>
           </>
         ) : !session ? (
@@ -90,7 +94,9 @@ export default function ResetPasswordPage() {
             </form>
           </>
         )}
-        {error && <p className="notice error" role="alert">{error}</p>}
+        {error && <DismissibleNotice kind="error" onDismiss={() => setError(null)} role="alert">
+          {error}
+        </DismissibleNotice>}
       </section>
     </main>
   );

@@ -3,6 +3,7 @@ import { Link, NavLink, Navigate, Route, Routes, useLocation } from "react-route
 import pokeballIcon from "../imgs/pokeball_icon.png";
 import { useAuth } from "./lib/auth";
 import { isSupabaseConfigured } from "./lib/supabase";
+import DismissibleNotice from "./components/DismissibleNotice";
 import SignInPage from "./pages/SignInPage";
 
 const ForgotPasswordPage = lazy(() => import("./pages/ForgotPasswordPage"));
@@ -67,7 +68,9 @@ function AppLayout({ children }: { children: ReactNode }) {
           <button className="text-button" onClick={handleSignOut}>Sign out</button>
         </div>
       </header>
-      {signOutError && <p className="notice error">{signOutError}</p>}
+      {signOutError && <DismissibleNotice kind="error" onDismiss={() => setSignOutError(null)} role="alert">
+        {signOutError}
+      </DismissibleNotice>}
       {children}
     </div>
   );

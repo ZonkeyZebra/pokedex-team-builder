@@ -15,6 +15,7 @@ import SaveStatus, { type SaveState } from "../components/SaveStatus";
 import Sheet from "../components/Sheet";
 import StatCompare from "../components/StatCompare";
 import TypeHeatmap from "../components/TypeHeatmap";
+import DismissibleNotice from "../components/DismissibleNotice";
 import { useMediaQuery } from "../hooks/useMediaQuery";
 
 type Team = { id: number; name: string; generation: number };
@@ -739,8 +740,8 @@ export default function TeamBuilderPage() {
         </div>
         <span className="count-pill">{members.length} / 6 slots</span>
       </section>
-      {error && <p className="notice error" role="alert">{error}</p>}
-      {message && <p className="notice success" role="status">{message}</p>}
+      {error && <DismissibleNotice kind="error" onDismiss={() => setError(null)} role="alert">{error}</DismissibleNotice>}
+      {message && <DismissibleNotice kind="success" onDismiss={() => setMessage(null)} role="status">{message}</DismissibleNotice>}
       <section className="team-workspace">
         <aside className="team-sidebar">
           <h2>Your teams</h2>
@@ -928,16 +929,16 @@ type EditorProps = {
 };
 
 function SetEditorSheet(props: EditorProps) {
-  // const {
-  //   open, onClose, tab, onTabChange, member, pokemon, members, onSelectMember, generation, types,
-  //   natures, abilityOptions, items, learnableMoves, moves, saveState, moveErrors, busy,
-  //   onChange, onSetMove, onMoveToSlot, onRemove,
-  // } = props;
   const {
     open, onClose, tab, onTabChange, member, pokemon, members, onSelectMember, generation, types,
     natures, abilityOptions, items, learnableMoves, moves, saveState, moveErrors,
     onChange, onSetMove, onRemove,
   } = props;
+  const [saveNoticeDismissed, setSaveNoticeDismissed] = useState(false);
+
+  useEffect(() => {
+    setSaveNoticeDismissed(false);
+  }, [saveState]);
   if (!member || !pokemon) return null;
 
   const position = members.findIndex((entry) => entry.id === member.id);
@@ -976,11 +977,11 @@ function SetEditorSheet(props: EditorProps) {
       }
       variant="drawer"
     >
-      {saveState.status === "error" && !saveState.inline && (
-        <div className="notice error sheet-notice" role="alert">
+      {saveState.status === "error" && !saveState.inline && !saveNoticeDismissed && (
+        <DismissibleNotice className="sheet-notice" kind="error" onDismiss={() => setSaveNoticeDismissed(true)} role="alert">
           <p>Your last change wasn’t saved: {saveState.message}</p>
           <button className="button secondary" onClick={saveState.retry} type="button">Try again</button>
-        </div>
+        </DismissibleNotice>
       )}
 
       {tab === "details" && (
@@ -1015,17 +1016,6 @@ function SetEditorSheet(props: EditorProps) {
           </div>
           <div className="slot-actions">
             <Link className="button secondary" to={`/pokedex/${pokemon.id}`}>Pokédex entry</Link>
-            {/* <label className="move-slot-control">Move / swap
-              <select aria-label="Move Pokémon to slot" disabled={busy} onChange={(event) => {
-                if (event.target.value) onMoveToSlot(Number(event.target.value));
-              }} value="">
-                <option value="">Choose slot</option>
-                {Array.from({ length: 6 }, (_, index) => index + 1).filter((slot) => slot !== member.slot).map((slot) => {
-                  const occupied = members.some((entry) => entry.slot === slot);
-                  return <option key={slot} value={slot}>Slot {slot}{occupied ? " (swap)" : " (open)"}</option>;
-                })}
-              </select>
-            </label> */}
             <button className="button secondary danger-button" onClick={onRemove} type="button">Remove from team</button>
           </div>
         </div>

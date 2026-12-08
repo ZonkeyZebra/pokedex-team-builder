@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { formatIdentifier } from "../lib/format";
 import { supabase } from "../lib/supabase";
 import { calculateDamageRange, typeMultiplier } from "../lib/teamBuilder";
+import DismissibleNotice from "../components/DismissibleNotice";
 
 type Type = { id: number; name: string };
 type Effect = { attacking_type_id: number; defending_type_id: number; multiplier: number | string };
@@ -93,7 +94,9 @@ export default function ToolsPage() {
         <h1>Type chart & damage</h1>
       </div>
     </section>
-    {error && <p className="notice error" role="alert">{error}</p>}
+    {error && <DismissibleNotice kind="error" onDismiss={() => setError(null)} role="alert">
+      {error}
+    </DismissibleNotice>}
     <div className="tools-layout">
       <section className="tool-card type-chart-tool">
         <div className="tool-title"><div><p className="eyebrow">Interactive chart</p><h2>Type matchups</h2></div>

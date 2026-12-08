@@ -3,7 +3,9 @@ import { Link, useParams } from "react-router-dom";
 import { formatIdentifier } from "../lib/format";
 import { supabase } from "../lib/supabase";
 import EvolutionChain from "../components/EvolutionChain";
+import DismissibleNotice from "../components/DismissibleNotice";
 import { groupFormsBySpecies, type EvolutionForm } from "../lib/evolutionForms";
+import { useFavoritePokemon } from "../hooks/useFavoritePokemon";
 
 type Pokemon = {
   id: number;
@@ -204,6 +206,7 @@ export default function PokemonDetailPage() {
   const [addingToTeam, setAddingToTeam] = useState(false);
   const [teamMessage, setTeamMessage] = useState<string | null>(null);
   const [teamError, setTeamError] = useState<string | null>(null);
+  const { isFavorite, toggleFavorite } = useFavoritePokemon();
 
   useEffect(() => {
     if (!supabase) {
@@ -699,8 +702,12 @@ export default function PokemonDetailPage() {
                     </button>
                   </div>
                 ) : <Link className="button secondary" to="/team-builder">Create a team</Link>}
-                {teamError && <p className="notice error" role="alert">{teamError}</p>}
-                {teamMessage && <p className="notice success" role="status">{teamMessage}</p>}
+                {teamError && <DismissibleNotice kind="error" onDismiss={() => setTeamError(null)} role="alert">
+                  {teamError}
+                </DismissibleNotice>}
+                {teamMessage && <DismissibleNotice kind="success" onDismiss={() => setTeamMessage(null)} role="status">
+                  {teamMessage}
+                </DismissibleNotice>}
               </div>
             </aside>
 
@@ -709,6 +716,14 @@ export default function PokemonDetailPage() {
                 <p className="detail-dex">#{String(pokemon.dex_number).padStart(4, "0")}</p>
                 <h1>{formatIdentifier(pokemon.name)}</h1>
                 {pokemon.form_name && <p className="detail-form">{formatIdentifier(pokemon.form_name)} form</p>}
+                <button
+                  aria-pressed={isFavorite(pokemon.id)}
+                  className="button secondary favorite-detail-toggle"
+                  onClick={() => toggleFavorite(pokemon.id)}
+                  type="button"
+                >
+                  {isFavorite(pokemon.id) ? "★ Remove from favorites" : "☆ Add to favorites"}
+                </button>
                 <div className="detail-type-badges">
                   {detail.types.map((type) => (
                     <span className={`type-badge type-${type.name}`} key={type.id}>{formatIdentifier(type.name)}</span>
@@ -897,7 +912,9 @@ export default function PokemonDetailPage() {
                       </label>
                     )}
                   </div>
-                  {encounterError && <p className="notice error" role="alert">{encounterError}</p>}
+                  {encounterError && <DismissibleNotice kind="error" onDismiss={() => setEncounterError(null)} role="alert">
+                    {encounterError}
+                  </DismissibleNotice>}
                   {encounterLoading ? (
                     <div className="detail-empty">Loading locations…</div>
                   ) : encounters.length ? (

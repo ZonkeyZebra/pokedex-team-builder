@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import pokeballIcon from "../../imgs/pokeball_icon.png";
 import { getAuthRedirectUrl } from "../lib/authUrls";
 import { supabase } from "../lib/supabase";
+import DismissibleNotice from "../components/DismissibleNotice";
 
 type AuthMode = "sign-in" | "sign-up";
 
@@ -146,8 +147,12 @@ export default function SignInPage({ authError }: { authError: string | null }) 
           {!isSignUp && (
             <Link className="auth-secondary-link" to="/forgot-password">Forgot password?</Link>
           )}
-          {message && <p className="notice success" role="status">{message}</p>}
-          {error && <p className="notice error" role="alert">{error}</p>}
+          {message && <DismissibleNotice kind="success" onDismiss={() => setMessage(null)} role="status">
+            {message}
+          </DismissibleNotice>}
+          {error && <DismissibleNotice kind="error" onDismiss={() => setError(null)} role="alert">
+            {error}
+          </DismissibleNotice>}
           {isSignUp && <p className="form-footnote">We’ll email you a link to confirm your address.</p>}
         </div>
       </section>

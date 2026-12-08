@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { getAuthRedirectUrl } from "../lib/authUrls";
 import { supabase } from "../lib/supabase";
+import DismissibleNotice from "../components/DismissibleNotice";
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
@@ -62,12 +63,12 @@ export default function ForgotPasswordPage() {
             {sending ? "Sending email…" : "Send reset link"}
           </button>
         </form>
-        {sent && (
-          <p className="notice success" role="status">
-            If an account exists for that address, a password reset link is on its way.
-          </p>
-        )}
-        {error && <p className="notice error" role="alert">{error}</p>}
+        {sent && <DismissibleNotice kind="success" onDismiss={() => setSent(false)} role="status">
+          If an account exists for that address, a password reset link is on its way.
+        </DismissibleNotice>}
+        {error && <DismissibleNotice kind="error" onDismiss={() => setError(null)} role="alert">
+          {error}
+        </DismissibleNotice>}
         <Link className="auth-secondary-link" to="/">Back to sign in</Link>
       </section>
     </main>

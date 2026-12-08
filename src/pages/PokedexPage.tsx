@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 import { formatIdentifier } from "../lib/format";
+import DismissibleNotice from "../components/DismissibleNotice";
+import { useFavoritePokemon } from "../hooks/useFavoritePokemon";
 
 type Pokemon = {
   id: number;
@@ -31,6 +33,8 @@ export default function PokedexPage() {
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [favoritesOnly, setFavoritesOnly] = useState(false);
+  const { favoriteIds, isFavorite, toggleFavorite } = useFavoritePokemon();
   const latestRequest = useRef(0);
 
   // Search as you type: wait a moment after the last keystroke, then query.
@@ -42,6 +46,14 @@ export default function PokedexPage() {
   async function fetchPage(offset: number, replace: boolean) {
     if (!supabase) return;
     const requestId = ++latestRequest.current;
+    if (favoritesOnly && favoriteIds.length === 0) {
+      setPokemon([]);
+      setTotal(0);
+      setError(null);
+      setLoading(false);
+      setLoadingMore(false);
+      return;
+    }
     if (replace) setLoading(true);
     else setLoadingMore(true);
     setError(null);
@@ -60,6 +72,7 @@ export default function PokedexPage() {
           : query.ilike("name", `%${search.toLowerCase().replace(/\s+/g, "-")}%`);
       }
       if (generation) query = query.eq("generation", Number(generation));
+      if (favoritesOnly) query = query.in("id", favoriteIds);
 
       const { data, count, error: queryError } = await query;
       if (requestId !== latestRequest.current) return;
@@ -86,7 +99,7 @@ export default function PokedexPage() {
   useEffect(() => {
     void fetchPage(0, true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [search, generation]);
+  }, [search, generation, favoritesOnly, favoriteIds]);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -124,45 +137,67 @@ export default function PokedexPage() {
             ))}
           </select>
         </label>
+        <button
+          aria-pressed={favoritesOnly}
+          className={`button ${favoritesOnly ? "primary" : "secondary"}`}
+          onClick={() => setFavoritesOnly((current) => !current)}
+          type="button"
+        >
+          Favorites ({favoriteIds.length})
+        </button>
       </form>
 
-      {error && <p className="notice error" role="alert">Couldn’t load the Pokédex: {error}</p>}
+      {error && <DismissibleNotice kind="error" onDismiss={() => setError(null)} role="alert">
+        Couldn’t load the Pokédex: {error}
+      </DismissibleNotice>}
       {loading ? (
         <div className="empty-state"><p>Loading Pokémon…</p></div>
       ) : error && pokemon.length === 0 ? null : pokemon.length === 0 ? (
         <div className="empty-state">
           <span className="empty-icon">◎</span>
-          <h2>{search ? "No matches yet" : "The Pokédex is waiting"}</h2>
-          <p>{search ? "Try another name or number, or clear the generation filter." : "Run the seed script to load the Pokémon reference data."}</p>
+          <h2>{favoritesOnly ? "No favorite Pokémon found" : search ? "No matches yet" : "The Pokédex is waiting"}</h2>
+          <p>{favoritesOnly
+            ? favoriteIds.length ? "Try changing your search or generation filter." : "Mark Pokémon as favorites to see them here."
+            : search ? "Try another name or number, or clear the generation filter." : "Run the seed script to load the Pokémon reference data."}</p>
         </div>
       ) : (
         <>
           <section className="pokemon-grid" aria-label="Pokémon results">
             {pokemon.map((mon) => (
-              <Link
-                aria-label={`View ${formatIdentifier(mon.name)}${mon.form_name ? `, ${formatIdentifier(mon.form_name)} form` : ""} details`}
-                className="pokemon-card"
-                key={mon.id}
-                to={`/pokedex/${mon.id}`}
-              >
-                <div className="pokemon-art">
-                  <span className="dex-number">#{String(mon.dex_number).padStart(3, "0")}</span>
-                  {mon.sprite_url && <img alt="" loading="lazy" src={mon.sprite_url} />}
-                </div>
-                <div className="pokemon-info">
-                  <p className="eyebrow">Generation {mon.generation}</p>
-                  <h2>{formatIdentifier(mon.name)}</h2>
-                  {mon.form_name && <p className="pokemon-form-label">{formatIdentifier(mon.form_name)} form</p>}
-                  <div className="stat-list" aria-label="Base stats">
-                    <span>HP <b>{mon.base_hp}</b></span>
-                    <span>ATK <b>{mon.base_atk}</b></span>
-                    <span>DEF <b>{mon.base_def}</b></span>
-                    <span>SPA <b>{mon.base_spa}</b></span>
-                    <span>SPD <b>{mon.base_spd}</b></span>
-                    <span>SPE <b>{mon.base_spe}</b></span>
+              <div className="pokemon-card-container" key={mon.id}>
+                <Link
+                  aria-label={`View ${formatIdentifier(mon.name)}${mon.form_name ? `, ${formatIdentifier(mon.form_name)} form` : ""} details`}
+                  className="pokemon-card"
+                  to={`/pokedex/${mon.id}`}
+                >
+                  <div className="pokemon-art">
+                    <span className="dex-number">#{String(mon.dex_number).padStart(3, "0")}</span>
+                    {mon.sprite_url && <img alt="" loading="lazy" src={mon.sprite_url} />}
                   </div>
-                </div>
-              </Link>
+                  <div className="pokemon-info">
+                    <p className="eyebrow">Generation {mon.generation}</p>
+                    <h2>{formatIdentifier(mon.name)}</h2>
+                    {mon.form_name && <p className="pokemon-form-label">{formatIdentifier(mon.form_name)} form</p>}
+                    <div className="stat-list" aria-label="Base stats">
+                      <span>HP <b>{mon.base_hp}</b></span>
+                      <span>ATK <b>{mon.base_atk}</b></span>
+                      <span>DEF <b>{mon.base_def}</b></span>
+                      <span>SPA <b>{mon.base_spa}</b></span>
+                      <span>SPD <b>{mon.base_spd}</b></span>
+                      <span>SPE <b>{mon.base_spe}</b></span>
+                    </div>
+                  </div>
+                </Link>
+                <button
+                  aria-label={`${isFavorite(mon.id) ? "Remove" : "Add"} ${formatIdentifier(mon.name)} ${isFavorite(mon.id) ? "from" : "to"} favorites`}
+                  aria-pressed={isFavorite(mon.id)}
+                  className="favorite-toggle"
+                  onClick={() => toggleFavorite(mon.id)}
+                  type="button"
+                >
+                  {isFavorite(mon.id) ? "★" : "☆"}
+                </button>
+              </div>
             ))}
           </section>
           <div className="list-footer">

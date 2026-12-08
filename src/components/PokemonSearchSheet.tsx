@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { errorMessage } from "../lib/errors";
 import { formatIdentifier } from "../lib/format";
 import { supabase } from "../lib/supabase";
+import DismissibleNotice from "./DismissibleNotice";
 import Sheet from "./Sheet";
 
 export type PokemonSummary = {
@@ -182,8 +183,12 @@ export default function PokemonSearchSheet({
       }
       variant="dialog"
     >
-      {notice && <p className="notice success sheet-notice" role="status">{notice}</p>}
-      {error && <p className="notice error sheet-notice" role="alert">{error}</p>}
+      {notice && <DismissibleNotice className="sheet-notice" kind="success" onDismiss={() => setNotice(null)} role="status">
+        {notice}
+      </DismissibleNotice>}
+      {error && <DismissibleNotice className="sheet-notice" kind="error" onDismiss={() => setError(null)} role="alert">
+        {error}
+      </DismissibleNotice>}
       {searching ? (
         results.length ? (
           <ul className="psearch-list" aria-busy={loading}>{results.map(row)}</ul>
