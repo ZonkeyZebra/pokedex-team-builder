@@ -36,6 +36,7 @@ A public web app for browsing every Pokémon across all generations and building
 ### Saved data
 - Teams, favorites, and settings (such as default generation) stored per user
 - Email/password accounts with confirmation and password recovery; saved teams are tied to the user's account
+- Account settings with sign out, account deletion, and four browser-saved color themes
 
 ---
 
@@ -228,6 +229,16 @@ STAB is 1.5 and a critical hit is 1.5. Abilities, items, weather, and terrain ar
 | Data source | PokeAPI CSV dump and sprite repository |
 | Seeding | Python 3 with `psycopg` |
 
+### Account deletion
+
+Deploy the authenticated Supabase Edge Function so users can delete their own accounts:
+
+```powershell
+supabase functions deploy delete-account
+```
+
+The function verifies the signed-in user's access token before using the server-side service role to delete that user. Keep the service role key in Supabase's Edge Function environment; it must never be added to the frontend.
+
 ### Form-specific Pokédex descriptions
 
 PokeAPI's `pokemon_species_flavor_text.csv` contains descriptions per species, not per form. Since regular and Alolan Ninetales share a species, the default seed data uses the same species description for both.
@@ -282,6 +293,8 @@ For a fresh seed, the same CSV overrides are applied automatically. Use descript
 ├── src/
 │   ├── lib/                     # Supabase client, auth, formatting
 │   └── pages/                   # Sign-in, home, Pokédex, Team Builder, battle tools
+├── supabase/
+│   └── functions/delete-account/ # Authenticated account deletion
 └── README.md
 ```
 
@@ -295,15 +308,15 @@ Estimated hours for the 30–40 hour project budget:
 |-----------|-----------:|--------|
 | Database schema, RLS, seed pipeline | — | Done |
 | Frontend foundation, email/password auth, home, starter pages | — | Done |
-| Pokédex list and detail pages (all generations) | 5–7 | In Progress |
-| Basic team builder with live stats | 6–8 | In Progress |
+| Pokédex list and detail pages (all generations) | 5–7 | Done |
+| Basic team builder with live stats | 6–8 | Done |
 | Saved teams, Showdown import/export | 3–4 | Done |
 | Interactive type chart | 2–3 | Done |
-| Team analysis: coverage, weaknesses, speed chart | 4–6 | In Progress |
-| "Team loses to" threat view | 3–5 | In Progress |
+| Team analysis: coverage, weaknesses, speed chart | 4–6 | Done |
+| "Team loses to" threat view | 3–5 | Done |
 | Damage calculator | 4–6 | Done |
 | Generation selector for learnsets and locations | 4–6 | Done |
-| Stretch: team-vs-team matchup, natural-language search | — | Not planned yet |
+| Stretch: team-vs-team matchup, natural-language search | — | Done |
 
 ---
 

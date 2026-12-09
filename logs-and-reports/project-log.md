@@ -10,7 +10,7 @@
 | 11/30/26 | Updated fonts and page text. Improved layout and visualizations of the team builder analysis pages. There is still a current issue with the navbar on mobile that will need fixing for that section. Made improvements to the matchup tools and added icons in the app. | 4.5 |
 | 12/3/26 | Made improvements to mobile design for the team builder. | 1 |
 | 12/7/26 | Presented on progress in class and improved the team builder UI with some drawers. I also added a way to add favorite pokemon and a way to dismiss notifications. Made some more updates to the team builder to improve the UI and user experience. | 5 |
-| 12/9/26 | Made more UI improvements to the analysis section of the team builder. | 1 |
+| 12/9/26 | Made more UI improvements to the analysis section of the team builder. I also added a settings page and a way for users to sign out and remove their account. | 1 |
 
 
 |           |    |

@@ -14,6 +14,7 @@ type AuthContextValue = {
   loading: boolean;
   error: string | null;
   signOut: () => Promise<void>;
+  deleteAccount: () => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -72,6 +73,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signOut: async () => {
         if (!supabase) return;
         const { error: signOutError } = await supabase.auth.signOut();
+        if (signOutError) throw signOutError;
+      },
+      deleteAccount: async () => {
+        if (!supabase) throw new Error("Account services are not configured.");
+        const { error: deleteError } = await supabase.functions.invoke("delete-account");
+        if (deleteError) throw deleteError;
+        const { error: signOutError } = await supabase.auth.signOut({ scope: "local" });
         if (signOutError) throw signOutError;
       },
     }),
