@@ -3167,9 +3167,33 @@ a.pd-evo-card:hover {
   font-size: 21px;
 }
 
-.analysis-summary strong small {
+.analysis-summary-types {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.analysis-summary-match {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.analysis-summary .type-badge {
+  color: #fff;
+  font-size: 10px;
+}
+
+.analysis-summary-match>strong {
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1;
+}
+
+.analysis-summary .analysis-summary-empty {
   color: var(--muted);
-  font: 500 11px "DM Sans", sans-serif;
+  font-size: 10px;
 }
 
 .analysis-summary span,
@@ -3363,6 +3387,108 @@ a.pd-evo-card:hover {
   font-size: 13px;
 }
 
+.comparison-stat-distribution>p {
+  margin: 5px 0 0;
+}
+
+.stat-comparison {
+  margin-top: 12px;
+}
+
+.stat-comparison-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-bottom: 10px;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.stat-comparison-legend>span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.stat-comparison-swatch {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.stat-comparison-swatch.second {
+  background: var(--success-ink);
+}
+
+.stat-comparison-bst {
+  margin-left: auto;
+}
+
+.stat-comparison-bst strong {
+  color: var(--ink);
+}
+
+.stat-comparison-row {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) 42px;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+  border-top: 1px solid var(--line);
+}
+
+.stat-comparison-label {
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.stat-comparison-bars {
+  display: grid;
+  gap: 4px;
+}
+
+.stat-comparison-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 32px;
+  align-items: center;
+  gap: 7px;
+}
+
+.stat-comparison-bar .team-stat-track {
+  height: 6px;
+}
+
+.stat-comparison-bar.first .team-stat-track i {
+  background: var(--accent);
+}
+
+.stat-comparison-bar.second .team-stat-track i {
+  background: var(--success-ink);
+}
+
+.stat-comparison-bar strong {
+  color: var(--ink);
+  font-size: 10px;
+  text-align: right;
+}
+
+.stat-comparison-diff {
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+  text-align: right;
+}
+
+.stat-comparison-diff.up {
+  color: var(--success-ink);
+}
+
+.stat-comparison-diff.down {
+  color: var(--error-ink);
+}
+
 .team-stat-card-heading h3,
 .team-stat-profile-heading h4 {
   margin: 0;
@@ -3456,6 +3582,44 @@ a.pd-evo-card:hover {
 .team-stat-row>strong {
   color: var(--ink);
   text-align: right;
+}
+
+.stat-member-leaders {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin: 0 0 7px 71px;
+}
+
+.stat-member-leaders>strong {
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 500;
+}
+
+.stat-member-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 5px;
+  border-radius: 4px;
+  background: var(--panel-2);
+  color: var(--ink-soft);
+  font-size: 9px;
+}
+
+.stat-member-chip b {
+  color: var(--accent);
+}
+
+.stat-comparison-team-stat {
+  display: grid;
+  gap: 3px;
+}
+
+.stat-comparison-team-stat .stat-member-leaders {
+  margin: 0 0 2px;
 }
 
 .team-stat-track {
@@ -3614,6 +3778,106 @@ a.pd-evo-card:hover {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
   margin-top: 16px;
+}
+
+.team-matchup-comparison {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.team-matchup-heading h4 {
+  margin: 0;
+  font-size: 13px;
+}
+
+.team-matchup-heading p {
+  margin: 5px 0 12px;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.team-matchup-header,
+.team-matchup-row {
+  display: grid;
+  grid-template-columns: minmax(90px, .7fr) repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: 8px;
+}
+
+.team-matchup-header {
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 7px 7px 0 0;
+  background: var(--panel-2);
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.team-matchup-team {
+  overflow: hidden;
+  color: var(--ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.team-matchup-team.team-1 {
+  color: var(--accent);
+}
+
+.team-matchup-team.team-2 {
+  color: var(--success-ink);
+}
+
+.team-matchup-row {
+  min-height: 38px;
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  border-top: 0;
+  background: var(--panel);
+}
+
+.team-matchup-row:last-child {
+  border-radius: 0 0 7px 7px;
+}
+
+.team-matchup-type {
+  font-size: 10px;
+}
+
+.team-matchup-outcomes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.matchup-count {
+  padding: 4px 6px;
+  border-radius: 5px;
+  font-size: 9px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.matchup-count.weak {
+  background: rgba(255, 170, 160, .1);
+  color: var(--error-ink);
+}
+
+.matchup-count.resist {
+  background: rgba(143, 211, 163, .1);
+  color: var(--success-ink);
+}
+
+.matchup-count.immune {
+  border: 1px solid var(--line-strong);
+  color: var(--ink-soft);
+}
+
+.matchup-neutral {
+  color: var(--muted);
+  font-size: 9px;
 }
 
 .comparison-team {

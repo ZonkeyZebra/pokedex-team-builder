@@ -13,10 +13,8 @@ import MovePicker, { type PickerMove } from "../components/MovePicker";
 import PokemonSearchSheet, { type PokemonSummary } from "../components/PokemonSearchSheet";
 import SaveStatus, { type SaveState } from "../components/SaveStatus";
 import Sheet from "../components/Sheet";
-import StatCompare from "../components/StatCompare";
 import TypeHeatmap from "../components/TypeHeatmap";
 import DismissibleNotice from "../components/DismissibleNotice";
-import { useMediaQuery } from "../hooks/useMediaQuery";
 
 type Team = { id: number; name: string; generation: number };
 type Member = {
@@ -1209,7 +1207,6 @@ function TeamAnalysis({
   comparisonMembers: ComparisonMember[]; comparisonLoading: boolean;
   onComparisonChange: (id: string) => void;
 }) {
-  const isPhone = useMediaQuery("(max-width: 620px)");
   const typeName = (id: number) => formatIdentifier(types.find((type) => type.id === id)?.name ?? "Unknown");
   const resistances = analysis.defenses.filter((entry) => entry.resist > 1);
   const roster = members.flatMap((member) => {
@@ -1217,13 +1214,16 @@ function TeamAnalysis({
     return mon ? [{ member, pokemon: mon, types: pokemonTypes[mon.id] ?? [] }] : [];
   });
   const comparisonTeam = teams.find((entry) => entry.id === comparisonTeamId);
-  const weaknessHits = analysis.defenses.reduce((total, entry) => total + entry.weak, 0);
+  const topDefenseTypes = (key: "weak" | "resist") => {
+    const highest = Math.max(0, ...analysis.defenses.map((entry) => entry[key]));
+    return highest ? analysis.defenses.filter((entry) => entry[key] === highest) : [];
+  };
+  const weakestTypes = topDefenseTypes("weak");
+  const mostResistedTypes = topDefenseTypes("resist");
   const statSummary = summarizeRosterBaseStats(roster);
   const comparisonStatSummary = comparisonTeam && !comparisonLoading
     ? summarizeRosterBaseStats(comparisonMembers) : null;
   const statScale = Math.max(1, ...(statSummary ? STAT_KEYS.map((stat) => statSummary.averages[stat]) : []));
-  const comparisonStatScale = Math.max(statScale,
-    ...(comparisonStatSummary ? STAT_KEYS.map((stat) => comparisonStatSummary.averages[stat]) : []));
   const toEntries = (typeId: number, list: ComparisonMember[]) =>
     list.map(({ member, pokemon: mon, types: memberTypes }) => ({
       id: member.id,
@@ -1240,9 +1240,32 @@ function TeamAnalysis({
         </span>)}
       </div>
       <div className="analysis-summary">
-        <div><strong>{members.length}<small> / 6</small></strong><span>team members</span></div>
-        <div><strong>{analysis.threats.length}</strong><span>shared threats</span></div>
-        <div><strong>{weaknessHits}</strong><span>weak matchups</span></div>
+        <div>
+          <span>Weakest to</span>
+          <div className="analysis-summary-types">
+            {weakestTypes.length ? weakestTypes.map((entry) => {
+              const type = types.find((candidate) => candidate.id === entry.typeId);
+              return <span aria-label={`${entry.weak} Pokémon weak to ${typeName(entry.typeId)}`}
+                className="analysis-summary-match" key={entry.typeId}>
+                <span className={`type-badge compact${type ? ` type-${type.name}` : ""}`}>{typeName(entry.typeId)}</span>
+                <strong>{entry.weak}</strong>
+              </span>;
+            }) : <span className="analysis-summary-empty">None yet</span>}
+          </div>
+        </div>
+        <div>
+          <span>Resists most</span>
+          <div className="analysis-summary-types">
+            {mostResistedTypes.length ? mostResistedTypes.map((entry) => {
+              const type = types.find((candidate) => candidate.id === entry.typeId);
+              return <span aria-label={`${entry.resist} Pokémon resist ${typeName(entry.typeId)}`}
+                className="analysis-summary-match" key={entry.typeId}>
+                <span className={`type-badge compact${type ? ` type-${type.name}` : ""}`}>{typeName(entry.typeId)}</span>
+                <strong>{entry.resist}</strong>
+              </span>;
+            }) : <span className="analysis-summary-empty">None yet</span>}
+          </div>
+        </div>
       </div>
     </header>
     <div className="analysis-grid">
@@ -1290,9 +1313,12 @@ function TeamAnalysis({
       </article>
     </div>
     <section className="analysis-card team-stat-distribution" id="analysis-averages">
-      <div className="team-stat-card-heading"><h3>Team Averages</h3></div>
+      <div className="team-stat-card-heading">
+        <h3>Team Averages</h3>
+        <p className="muted small-copy">Each stat also shows the Pokémon with the highest base value.</p>
+      </div>
       <div className="team-stat-profiles">
-        <TeamStatProfile teamName={team.name} summary={statSummary} scale={statScale} />
+        <TeamStatProfile teamName={team.name} summary={statSummary} scale={statScale} roster={roster} />
       </div>
     </section>
     <TypeHeatmap chart={chart} types={types}
@@ -1322,20 +1348,124 @@ function TeamAnalysis({
               <TeamComparisonColumn teamName={comparisonTeam.name}
                 roster={comparisonMembers} types={types} chart={chart} />
             </div>
+            <TeamMatchupComparison
+              teams={[
+                { name: team.name, roster },
+                { name: comparisonTeam.name, roster: comparisonMembers },
+              ]}
+              types={types}
+              chart={chart}
+            />
             <div className="comparison-stat-distribution">
               <h4>Stat Comparison</h4>
-              {isPhone
-                ? <StatCompare teams={[
-                  { name: team.name, summary: statSummary },
-                  { name: comparisonTeam.name, summary: comparisonStatSummary },
-                ]} />
-                : <div className="team-stat-profiles compared">
-                  <TeamStatProfile teamName={team.name} summary={statSummary} scale={comparisonStatScale} />
-                  <TeamStatProfile teamName={comparisonTeam.name} summary={comparisonStatSummary} scale={comparisonStatScale} />
-                </div>}
+              <p className="muted small-copy">Each stat shows its highest-value Pokémon; Δ is the first team minus the second.</p>
+              <TeamStatComparison
+                teams={[
+                  { name: team.name, summary: statSummary, roster },
+                  { name: comparisonTeam.name, summary: comparisonStatSummary, roster: comparisonMembers },
+                ]}
+              />
             </div>
           </> : <p className="comparison-empty">Choose one of your saved teams to compare its lineup and type matchups.</p>}
     </section>
+  </section>;
+}
+
+function TeamStatComparison({ teams }: {
+  teams: [
+    { name: string; summary: TeamBaseStatSummary | null; roster: ComparisonMember[] },
+    { name: string; summary: TeamBaseStatSummary | null; roster: ComparisonMember[] },
+  ];
+}) {
+  const [first, second] = teams;
+  const firstSummary = first.summary;
+  const secondSummary = second.summary;
+  if (!firstSummary || !secondSummary) {
+    return <p className="muted small-copy">Both teams need Pokémon to compare averages.</p>;
+  }
+  const scale = Math.max(1, ...STAT_KEYS.flatMap((stat) => [
+    firstSummary.averages[stat], secondSummary.averages[stat],
+  ]));
+  const signed = (value: number) => (value > 0 ? `+${value}` : String(value));
+
+  return <div className="stat-comparison">
+    <div className="stat-comparison-legend">
+      <span><i className="stat-comparison-swatch first" />{first.name}</span>
+      <span><i className="stat-comparison-swatch second" />{second.name}</span>
+      <span className="stat-comparison-bst">Avg. BST <strong>{firstSummary.averageBST}</strong> vs <strong>{secondSummary.averageBST}</strong></span>
+    </div>
+    {STAT_KEYS.map((stat) => {
+      const firstValue = firstSummary.averages[stat];
+      const secondValue = secondSummary.averages[stat];
+      const diff = firstValue - secondValue;
+      return <div className="stat-comparison-row" key={stat}>
+        <strong className="stat-comparison-label">{TEAM_AVERAGE_LABELS[stat]}</strong>
+        <div className="stat-comparison-bars">
+          {[
+            { value: firstValue, side: "first", roster: first.roster },
+            { value: secondValue, side: "second", roster: second.roster },
+          ].map(({ value, side, roster }) =>
+            <div className={`stat-comparison-team-stat ${side}`} key={side}>
+              <div className={`stat-comparison-bar ${side}`}>
+                <span className="team-stat-track"><i style={{ width: `${value / scale * 100}%` }} /></span>
+                <strong>{value}</strong>
+              </div>
+              <StatMemberLeaders roster={roster} stat={stat} />
+            </div>)}
+        </div>
+        <span className={`stat-comparison-diff${diff > 0 ? " up" : diff < 0 ? " down" : ""}`}>
+          {signed(diff)}
+        </span>
+      </div>;
+    })}
+    <div className="team-stat-extremes">
+      {[
+        { name: first.name, summary: firstSummary },
+        { name: second.name, summary: secondSummary },
+      ].map(({ name, summary }, index) => <span key={`${name}-${index}`}>
+        <strong>{name} speed</strong> {summary.fastest.name} <b>{summary.fastest.speed}</b>
+        <span aria-hidden="true"> · </span>
+        {summary.slowest.name} <b>{summary.slowest.speed}</b> slowest
+      </span>)}
+    </div>
+  </div>;
+}
+
+function TeamMatchupComparison({ teams, types, chart }: {
+  teams: [{ name: string; roster: ComparisonMember[] }, { name: string; roster: ComparisonMember[] }];
+  types: Type[];
+  chart: Map<string, number>;
+}) {
+  return <section aria-label="Defensive type comparison" className="team-matchup-comparison">
+    <div className="team-matchup-heading">
+      <h4>Type Strengths &amp; Weaknesses</h4>
+      <p>Counts show Pokémon weak to, resisting, or immune to each attacking type.</p>
+    </div>
+    <div className="team-matchup-table">
+      <div className="team-matchup-header">
+        <span>Attacking type</span>
+        {teams.map((team, index) =>
+          <strong className={`team-matchup-team team-${index + 1}`} key={`${team.name}-${index}`}>{team.name}</strong>)}
+      </div>
+      {types.map((type) => <div className="team-matchup-row" key={type.id}>
+        <strong className={`team-matchup-type type-${type.name}`}>{formatIdentifier(type.name)}</strong>
+        {teams.map((team, index) => {
+          const outcomes = team.roster.map(({ types: defenses }) => typeMultiplierForTeam(type.id, defenses, chart));
+          const weak = outcomes.filter((value) => value > 1).length;
+          const resist = outcomes.filter((value) => value < 1 && value > 0).length;
+          const immune = outcomes.filter((value) => value === 0).length;
+          const hasMatchup = weak + resist + immune > 0;
+          return <div aria-label={`${team.name}: ${weak} weak, ${resist} resist, ${immune} immune to ${formatIdentifier(type.name)}`}
+            className="team-matchup-outcomes" key={`${type.id}-${index}`} role="group">
+            {weak > 0 && <span className="matchup-count weak">{weak} weak</span>}
+            {resist > 0 && <span className="matchup-count resist">{resist} resist</span>}
+            {immune > 0 && <span className="matchup-count immune">{immune} immune</span>}
+            {!team.roster.length ? <span className="matchup-neutral">No Pokémon</span>
+              : !hasMatchup && <span className="matchup-neutral">Neutral</span>}
+          </div>;
+        })}
+      </div>)}
+    </div>
   </section>;
 }
 
@@ -1358,8 +1488,8 @@ function getTeamPokemonName(member: Member, mon: Pokemon) {
   return `${baseName} (${formLabel})`;
 }
 
-function TeamStatProfile({ teamName, summary, scale }: {
-  teamName: string; summary: TeamBaseStatSummary | null; scale: number;
+function TeamStatProfile({ teamName, summary, scale, roster }: {
+  teamName: string; summary: TeamBaseStatSummary | null; scale: number; roster: ComparisonMember[];
 }) {
   return <article className="team-stat-profile">
     <div className="team-stat-profile-heading">
@@ -1368,10 +1498,13 @@ function TeamStatProfile({ teamName, summary, scale }: {
     </div>
     {summary ? <>
       <div className="team-stat-rows">{STAT_KEYS.map((stat) =>
-        <div className="team-stat-row" key={stat}>
-          <span>{TEAM_AVERAGE_LABELS[stat]}</span>
-          <div className="team-stat-track"><i style={{ width: `${Math.min(100, summary.averages[stat] / scale * 100)}%` }} /></div>
-          <strong>{summary.averages[stat]}</strong>
+        <div className="team-stat-stat" key={stat}>
+          <div className="team-stat-row">
+            <span>{TEAM_AVERAGE_LABELS[stat]}</span>
+            <div className="team-stat-track"><i style={{ width: `${Math.min(100, summary.averages[stat] / scale * 100)}%` }} /></div>
+            <strong>{summary.averages[stat]}</strong>
+          </div>
+          <StatMemberLeaders roster={roster} stat={stat} />
         </div>)}</div>
       <div className="team-stat-extremes">
         <span><strong>Fastest</strong> {summary.fastest.name} <b>{summary.fastest.speed}</b></span>
@@ -1379,6 +1512,22 @@ function TeamStatProfile({ teamName, summary, scale }: {
       </div>
     </> : <p className="muted small-copy">Add Pokémon to see team averages.</p>}
   </article>;
+}
+
+function StatMemberLeaders({ roster, stat }: {
+  roster: ComparisonMember[]; stat: StatKey;
+}) {
+  if (!roster.length) return null;
+  const highest = Math.max(...roster.map(({ pokemon: mon }) => baseStats(mon)[stat]));
+  const leaders = roster.filter(({ pokemon: mon }) => baseStats(mon)[stat] === highest);
+
+  return <div aria-label={`${STAT_LABELS[stat]} highest base stat`} className="stat-member-leaders">
+    <strong>Highest</strong>
+    {leaders.map(({ member, pokemon: mon }, index) =>
+      <span className="stat-member-chip" key={`${member.id}-${index}`}>
+        {getTeamPokemonName(member, mon)} <b>{highest}</b>
+      </span>)}
+  </div>;
 }
 
 function MatchupPokemonIcons({ members, typeName, relation }: {
