@@ -59,6 +59,21 @@ The app is deployed at:
 - Clear generation-appropriate scope: items, abilities, weather, and terrain are
   excluded
 
+### Gym leaders
+- Browse gym leaders and trial captains from the included main-series and
+  Sun/Moon-format game data
+- Filter leaders by game and expand each leader to view their team, levels,
+  moves, starter variants, Pokémon links, and type
+- Optionally compare a saved team against a leader:
+  - Identify saved Pokémon whose attacking moves are super effective against
+    each opponent Pokémon
+  - Identify saved Pokémon weak to each opponent's damaging moves
+- Comparisons use saved attacking moves and the app's modern 18-type chart;
+  levels, abilities, held items, weather, and terrain are not considered
+- Gym leader data is sourced from
+  [`domtronn/nuzlocke.data`](https://github.com/domtronn/nuzlocke.data) through
+  `scripts/build_gym_leaders.py`
+
 ### Settings
 - Four local color themes:
   - Poké Ball
@@ -123,6 +138,8 @@ flowchart LR
     BulbaApi["Bulbapedia MediaWiki API"] --> Form["fetch_form_descriptions.py"]
     Form --> Csv["Curated form-description CSV"]
     Csv -->|"optional form overrides"| Seed
+    Nuzlocke["domtronn/nuzlocke.data"] --> GymBuild["build_gym_leaders.py"]
+    GymBuild --> GymJson["Gym leader JSON"]
     Seed -->|"psycopg; database-owner connection"| Reference[("Public reference tables")]
     Reference -->|"public read policies"| Frontend["React app"]
     Migration["Postgres migration / schema"] --> RLS["Reference and user RLS policies"]
@@ -404,7 +421,8 @@ The workflow builds with `/pokedex-team-builder/` as the Vite base and copies
 ├── scripts/
 │   ├── seed_pokedex.py
 │   ├── fetch_form_descriptions.py
-│   └── list_alternate_forms.py
+│   ├── list_alternate_forms.py
+│   └── build_gym_leaders.py
 ├── src/
 │   ├── components/
 │   ├── hooks/
@@ -439,8 +457,9 @@ not a substitute for the source database.
 ## Course project status
 
 The core project is implemented: authentication, the reference database, Pokédex,
-saved teams, team analysis, battle tools, settings, account recovery, deployment,
-and account deletion are complete in the current repository.
+saved teams, team analysis, battle tools, gym leaders, settings, account
+recovery, deployment, and account deletion are complete in the current
+repository.
 
 The estimated 30–40 hour project log currently records 23 hours through
 December 9, 2026 in
@@ -459,6 +478,8 @@ Project collaboration and setup notes are also kept in:
   source of the CSV dump used by `scripts/seed_pokedex.py`.
 - [PokeAPI's sprites repository](https://github.com/PokeAPI/sprites) provides the
   normal and shiny sprite URLs used in the app.
+- [`domtronn/nuzlocke.data`](https://github.com/domtronn/nuzlocke.data) provides
+  the gym and trial battle data used to build the Gym Leaders page.
 - [Bulbapedia](https://bulbapedia.bulbagarden.net/) is credited by the
   form-description tooling and report CSV for candidate community-written
   alternate-form Pokédex text. Reuse should follow Bulbapedia's current

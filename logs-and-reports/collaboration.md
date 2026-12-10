@@ -1,3 +1,3 @@
 # Project Collaboration
 
-I spent at least three hours with collaboration with others while working on this project. I would discuss the state of my project and ask about my peer's experiences with their projects. We discussed what was going well and what issues we were running into. I also went and listned to others present about their project and asked them questions about what they had done. I was also able to answer questions about my own project when I presented on what I had done as well.
+I spent at least three hours collaborating with others while working on this project. I would discuss the state of my project and ask about my peer's experiences with their projects. We discussed what was going well and what issues we were running into. I also went and listened to others present about their project and asked them questions about what they had done. I was also able to answer questions about my own project when I presented on what I had done as well.

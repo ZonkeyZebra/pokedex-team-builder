@@ -107,15 +107,13 @@ Here is a video/gif that demonstrates this website:
 
 ## What did you learn?
 
-1. **Full-stack ownership boundaries matter.** Supabase Row Level Security is most reliable when every user-owned table is scoped to `auth.uid()`, while public Pokémon reference data is read-only.
-2. **Database constraints protect data outside the UI.** Server-side checks for levels, EV/IV limits, slot uniqueness, and EV totals prevent invalid sets even when requests arrive outside the React app.
-3. **Derived calculations belong close to the browser.** Computing final stats, type matchups, coverage, and damage locally keeps team editing fast and reduces API round trips.
-4. **Responsive UI work needs real edge-case testing.** Alternate forms, mobile drawers, team slots, and route transitions required repeated layout and component testing rather than desktop-only implementation.
-5. **Data integration is a real engineering task.** Seeded PokeAPI CSV data covered the reference model, but a separate Bulbapedia fetch-and-curation process was needed for form-specific descriptions.
+1. **Making something look nice on both web and mobile is hard.** One of the things I struggled with while doing this project was trying to balance the design to be nice to use on both web and mobile. There were quite a few things that would look good on one, but not so good on the other. Trying to balance the two could sometimes be quite tricky.
+2. **Thoroughly researching tools and APIs can save time and effort.** I was previously familiar with the PokéAPI, but I hadn't been fully aware of its limitations when it came to information on Pokémon with alternate forms. Because of this, I had to then pull information from elsewhere and then overwrite information in my database. Had I done better research, I could have saved myself some time and debugging. But this helped me get a little bit more experience with data integration.
+3. **Supabase is an awesome tool.** I hadn't used Supabase before this class and while we used it a little bit for a project in the class, this project made me really appreciate what a nice database tool it is. The free tier easily covered this project and supabase was able to provide me with wasy to authenticate users, a postgres database that I can edit and search with SQL queries, and host edge functions.
 
 ## Does your project integrate with AI? If yes, describe.
 
-No, the deployed application does not currently call an AI model. Team analysis is deterministic: it uses the local type chart, selected moves, base stats, EVs, IVs, nature, and damage formula from the project data. AI was only used as a development tool.
+No, this web app does not integrate with AI.
 
 ## How did you use AI to build your project?
 

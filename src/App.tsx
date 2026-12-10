@@ -14,17 +14,31 @@ const ResetPasswordPage = lazy(() => import("./pages/ResetPasswordPage"));
 const TeamBuilderPage = lazy(() => import("./pages/TeamBuilderPage"));
 const ToolsPage = lazy(() => import("./pages/ToolsPage"));
 const SettingsPage = lazy(() => import("./pages/SettingsPage"));
+const GymLeadersPage = lazy(() => import("./pages/GymLeadersPage"));
 
 const NAV_ITEMS = [
-  { to: "/pokedex", label: "Pokédex",
-    icon: <><circle cx="12" cy="12" r="9" /><path d="M3 12h18" /></> },
-  { to: "/team-builder", label: "Team builder",
+  {
+    to: "/pokedex", label: "Pokédex",
+    icon: <><circle cx="12" cy="12" r="9" /><path d="M3 12h18" /></>
+  },
+  {
+    to: "/team-builder", label: "Team builder",
     icon: <><rect x="4" y="4" width="7" height="7" /><rect x="13" y="4" width="7" height="7" />
-      <rect x="4" y="13" width="7" height="7" /><rect x="13" y="13" width="7" height="7" /></> },
-  { to: "/tools", label: "Battle tools",
-    icon: <><path d="M4 7h10M18 7h2M4 17h2M10 17h10" /><circle cx="16" cy="7" r="2" /><circle cx="8" cy="17" r="2" /></> },
-  { to: "/settings", label: "Settings",
-    icon: <><circle cx="12" cy="12" r="3" /><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a7.8 7.8 0 0 1-1.4.8l-.3 1.8h-2.8l-.3-1.8a7.8 7.8 0 0 1-1.4-.8l-1.7.7-1.4-2.4 1.4-1.1a7 7 0 0 1 0-1.6l-1.4-1.1 1.4-2.4 1.7.7a7.8 7.8 0 0 1 1.4-.8l.3-1.8h2.8l.3 1.8a7.8 7.8 0 0 1 1.4.8l1.7-.7 1.4 2.4-1.4 1.1a7 7 0 0 1 0 1.6Z" /></> },
+      <rect x="4" y="13" width="7" height="7" /><rect x="13" y="13" width="7" height="7" /></>
+  },
+  {
+    to: "/tools", label: "Battle tools",
+    icon: <><path d="M4 7h10M18 7h2M4 17h2M10 17h10" /><circle cx="16" cy="7" r="2" /><circle cx="8" cy="17" r="2" /></>
+  },
+  {
+    to: "/gym-leaders", label: "Gym Leaders",
+    icon: <><circle cx="12" cy="12" r="9" /><path d="M3 12h18" /></>
+  },
+  {
+    to: "/settings", label: "Settings",
+    icon: <><circle cx="12" cy="12" r="3" /><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a7.8 7.8 0 0 1-1.4.8l-.3 1.8h-2.8l-.3-1.8a7.8 7.8 0 0 1-1.4-.8l-1.7.7-1.4-2.4 1.4-1.1a7 7 0 0 1 0-1.6l-1.4-1.1 1.4-2.4 1.7.7a7.8 7.8 0 0 1 1.4-.8l.3-1.8h2.8l.3 1.8a7.8 7.8 0 0 1 1.4.8l1.7-.7 1.4 2.4-1.4 1.1a7 7 0 0 1 0 1.6Z" /></>
+  },
+
 ];
 
 function PageLoading() {
@@ -134,6 +148,7 @@ function ProtectedRoutes() {
         />
         <Route path="/team-builder" element={<Suspense fallback={<PageLoading />}><TeamBuilderPage /></Suspense>} />
         <Route path="/tools" element={<Suspense fallback={<PageLoading />}><ToolsPage /></Suspense>} />
+        <Route path="/gym-leaders" element={<Suspense fallback={<PageLoading />}><GymLeadersPage /></Suspense>} />
         <Route path="/settings" element={<Suspense fallback={<PageLoading />}><SettingsPage /></Suspense>} />
         <Route path="*" element={<Navigate to="/home" replace />} />
       </Routes>
