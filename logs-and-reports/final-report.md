@@ -1,4 +1,4 @@
-# Final Project Report
+# Project Report
 
 ## Project summary
 
@@ -103,7 +103,9 @@ erDiagram
 ## Demo video or GIF
 
 Here is a video/gif that demonstrates this website:
-[video wil go here]
+<iframe src="https://byu-my.sharepoint.com/personal/cgblack5_byu_edu/_layouts/15/embed.aspx?UniqueId=ffd7f907-c742-450d-8ca9-8ba9f733f391&embed=%7B%22ust%22%3Atrue%2C%22hv%22%3A%22CopyEmbedCode%22%7D&referrer=StreamWebApp&referrerScenario=EmbedDialog.Create" width="640" height="360" frameborder="0" scrolling="no" allowfullscreen title="Pokédex & Team Builder.mp4"></iframe>
+
+[Link to video](https://byu-my.sharepoint.com/:v:/r/personal/cgblack5_byu_edu/_layouts/15/stream.aspx?id=%2Fpersonal%2Fcgblack5_byu_edu%2FDocuments%2FPok%C3%A9dex%20%26%20Team%20Builder.mp4&nav=eyJyZWZlcnJhbEluZm8iOnsicmVmZXJyYWxBcHAiOiJTdHJlYW1XZWJBcHAiLCJyZWZlcnJhbFZpZXciOiJTaGFyZURpYWxvZy1MaW5rIiwicmVmZXJyYWxBcHBQbGF0Zm9ybSI6IldlYiIsInJlZmVycmFsTW9kZSI6InZpZXcifX0%3D&share=cQoH-df_QscNRYypi6n3M_OREgUD1KOL2kTJjkv_BK3T-UGLTA)
 
 ## What did you learn?
 
